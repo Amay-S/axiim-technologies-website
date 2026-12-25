@@ -47,6 +47,7 @@ export class Stage {
       return {
         x: (r.left + r.width / 2 - width / 2) * px,
         y: (height / 2 - r.top - r.height / 2) * px,
+        width: r.width * px,
         size: Math.min(r.width, r.height * 1.05, height * 0.82) * px,
         shown: r.bottom > -height * 0.25 && r.top < height * 1.25,
       };
@@ -67,7 +68,7 @@ export class Stage {
     return this.visible;
   }
 
-  private updateEarly(f: Frame, anchor: (n: string) => { x: number; y: number; size: number; shown: boolean }): void {
+  private updateEarly(f: Frame, anchor: (n: string) => { x: number; y: number; size: number; width: number; shown: boolean }): void {
     const { mark } = this;
     const h = ease(this.hero);
     const v = ease(this.services);
@@ -87,7 +88,7 @@ export class Stage {
 
     const mix = (p: number, q: number, r: number) => lerp(lerp(p, q, h), r, v);
     this.group.position.set(mix(a.x, b.x, c.x), mix(a.y, b.y, c.y), 0);
-    this.group.scale.setScalar(mix(a.size / 2.6, b.size / 3, c.size / 3.4));
+    this.group.scale.setScalar(mix(a.size / 2.6, b.size / 3, Math.min(c.size, c.width * 0.86) / 3.4));
 
     const i = this.intro.step(f.dt, false);
     const sway = Math.sin(f.t * 0.4) * 0.38 * (1 - h);
@@ -129,7 +130,7 @@ export class Stage {
 
   private updateLate(
     f: Frame,
-    anchor: (n: string) => { x: number; y: number; size: number; shown: boolean },
+    anchor: (n: string) => { x: number; y: number; size: number; width: number; shown: boolean },
     closing: number,
     principle: number,
   ): void {

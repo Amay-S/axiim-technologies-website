@@ -10,7 +10,7 @@ export function Footer() {
   return (
     <footer className="relative z-2 border-t border-line bg-background">
       <div className="wrap grid grid-cols-2 gap-x-6 gap-y-12 pt-16 pb-12 lg:grid-cols-12">
-        <div className="col-span-2 lg:col-span-4">
+        <div className="col-span-2 lg:col-span-3">
           <Link href="/" aria-label={`${site.name}, home`} className="inline-flex min-h-11 items-center">
             <Logo variant="horizontal" className="h-8" />
           </Link>
@@ -42,7 +42,7 @@ export function Footer() {
             ))}
           </ul>
         </nav>
-        <div className="col-span-2 lg:col-span-3">
+        <div className="col-span-2 lg:col-span-4 lg:pl-8">
           <h2 className="type-item mb-2">Get in touch</h2>
           <ul>
             <li>
