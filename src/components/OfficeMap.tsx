@@ -4,7 +4,7 @@ import { SceneSlot } from "@/three/SceneSlot";
 /** The scene positions the labels over its markers. Office names are also in the page text. */
 export function OfficeMap({ className }: { className?: string }) {
   return (
-    <SceneSlot scene={{ kind: "offices" }} still="offices" className={className}>
+    <SceneSlot scene={{ kind: "offices" }} still="offices" cover className={className}>
       {site.offices.map((o) => (
         <span
           key={o.city}

@@ -8,9 +8,12 @@ export const metadata: Metadata = { title: "Page not found", robots: { index: fa
 
 export default function NotFound() {
   return (
-    <div className="wrap grid min-h-[72vh] items-center gap-x-8 gap-y-8 py-16 lg:grid-cols-12">
-      <div className="lg:col-span-6">
-        <h1 className="type-title">This part is missing.</h1>
+    <section className="stage">
+      <div className="absolute inset-0">
+        <SceneSlot scene={{ kind: "layer", index: 4 }} still="layer-staff-augmentation" cover className="size-full" />
+      </div>
+      <div data-clear className="stage-text wrap">
+        <h1 className="type-hero max-w-[6em]">This part is missing.</h1>
         <p className="type-lead mt-6 max-w-[42ch] text-muted">
           The page may have moved, or the address may have a typo. These should get you back on track.
         </p>
@@ -29,7 +32,6 @@ export default function NotFound() {
           </ButtonLink>
         </div>
       </div>
-      <SceneSlot scene={{ kind: "exploded" }} still="exploded" className="aspect-4/3 w-full lg:col-span-6" />
-    </div>
+    </section>
   );
 }

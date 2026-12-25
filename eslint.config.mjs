@@ -11,5 +11,5 @@ export default defineConfig([
     files: ["src/three/**"],
     rules: { "react-hooks/immutability": "off", "react-hooks/refs": "off", "react-hooks/purity": "off" },
   },
-  globalIgnores([".next/**", "next-env.d.ts", "playwright-report/**", "test-results/**", ".lighthouse/**"]),
+  globalIgnores([".next/**", "next-env.d.ts", "playwright-report/**", "test-results/**", ".lighthouse/**", "out/**", ".screenshots/**"]),
 ]);

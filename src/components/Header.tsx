@@ -185,9 +185,8 @@ export function Header({ services }: { services: MenuService[] }) {
                   scene={{ kind: "services", compact: "menu" }}
                   still={`service-${services[preview]!.slug}`}
                   active={preview}
-                  onDark
                   overlay
-                  className="contrast-stills size-full min-h-64"
+                  className="mega-scene size-full min-h-64"
                 />
               )}
             </div>

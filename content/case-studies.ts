@@ -1,4 +1,5 @@
 import "server-only";
+import type { ServiceSlug } from "./services";
 
 /**
  * APPROVAL GATE
@@ -20,6 +21,8 @@ export type CaseStudy = {
   challenge?: string[];
   approach?: string[];
   illustration: Illustration;
+  /** The service page this case study appears on. */
+  service: ServiceSlug;
   approved: boolean;
 };
 
@@ -55,6 +58,7 @@ const all: CaseStudy[] = [
     ],
     approach: ["We rebuilt the checkout and the layer that keeps inventory in sync across brands."],
     illustration: "checkout",
+    service: "product-engineering",
     approved: false,
   },
   {
@@ -70,6 +74,7 @@ const all: CaseStudy[] = [
       "We delivered a scheduling portal with role-based access and audit trails, integrated into the clinical systems already in place.",
     ],
     illustration: "calendar",
+    service: "support-maintenance",
     approved: false,
   },
   {
@@ -81,6 +86,7 @@ const all: CaseStudy[] = [
     challenge: ["Operators needed one live view of distributed energy assets spread across three regions."],
     approach: ["We built a real-time operations dashboard, with an alert pipeline behind it."],
     illustration: "grid",
+    service: "cloud-devops",
     approved: false,
   },
   {
@@ -92,6 +98,7 @@ const all: CaseStudy[] = [
     challenge: ["A legacy reporting suite was slowing down the weekly close."],
     approach: ["We modernized it into a secure, API-first platform and automated the reconciliations."],
     illustration: "ledger",
+    service: "data-ai",
     approved: false,
   },
   {
@@ -107,6 +114,7 @@ const all: CaseStudy[] = [
       "We designed and shipped a fleet visibility product with mobile tools for drivers and exception-based workflows for dispatch.",
     ],
     illustration: "routes",
+    service: "staff-augmentation",
     approved: false,
   },
   {
@@ -120,6 +128,7 @@ const all: CaseStudy[] = [
     ],
     approach: ["We launched a learning platform with content authoring, progress analytics and single sign-on."],
     illustration: "path",
+    service: "design-systems",
     approved: false,
   },
 ];
@@ -129,4 +138,8 @@ const isProduction = process.env.NODE_ENV === "production";
 /** The only way the rest of the site can read case studies. */
 export const caseStudies: CaseStudy[] = all.filter((c) => c.approved || !isProduction);
 export const hasApprovedWork = caseStudies.length > 0;
+export const caseForService = (slug: ServiceSlug) => caseStudies.find((c) => c.service === slug);
 export const getCaseStudy = (slug?: string) => caseStudies.find((c) => c.slug === slug);
+
+/** Shown only when at least one case study is approved. Kept here because site.ts also reaches the browser. */
+export const trustLine = "Trusted across retail, health, energy, and fintech since 2018.";

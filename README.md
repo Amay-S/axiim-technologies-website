@@ -1,6 +1,6 @@
 # Axiim Technologies website
 
-Next.js (App Router), TypeScript, Tailwind CSS, and React Three Fiber. Every page is static HTML. The 3D loads after the page has painted.
+Next.js (App Router), TypeScript, Tailwind CSS, and React Three Fiber. The build is static HTML. The 3D loads after the page has painted.
 
 ## Run it
 
@@ -13,12 +13,14 @@ npm run dev        # http://localhost:4310
 
 | Command | What it does |
 |---|---|
-| `npm run build` then `npm start` | Production build, served on port 4310 |
+| `npm run build` | Builds the static site into `out/`, then checks that no unapproved name, claim or key is in it |
+| `npm run preview` | Serves `out/` on http://localhost:4320 with Apache and the site's `.htaccess`, as on the live server |
 | `npm run lint`, `npm run typecheck` | Static checks |
-| `npm test` | Playwright and axe, against the production build. Run `npm run build` first |
+| `npm test` | The form's PHP tests, then Playwright and axe against the build. Run `npm run build` first |
+| `npm run test:php` | Only the PHP tests. They are skipped if the machine has no `php` command; the deploy workflow always runs them |
 | `npm run check` | All of the above |
 | `npm run stills` | Re-renders the fallback images. Needs `npm run dev` running |
-| `node scripts/lighthouse.mjs http://localhost:4310` | Lighthouse, mobile, one page at a time |
+| `node scripts/lighthouse.mjs http://localhost:4320` | Lighthouse, mobile, one page at a time |
 
 The first time you run the tests: `npx playwright install`.
 
@@ -44,34 +46,57 @@ Each entry in `content/case-studies.ts` has `approved: false`. Set it to `true` 
 - The line "Trusted across retail, health, energy, and fintech since 2018" appears once at least one case study is approved. Check that it is true of the ones you approve.
 - The source file contains the unapproved names, so keep the repository private until they are cleared.
 
-## Environment variables
+### The clients page
 
-Copy `.env.example` to `.env.local`.
-
-| Name | Needed | Purpose |
-|---|---|---|
-| `RESEND_API_KEY` | Yes, for the form | Sends the enquiry and the confirmation |
-| `CONTACT_FROM` | Yes, for the form | Sender, on a domain verified in Resend |
-| `CONTACT_TO` | No | Defaults to contact@axiimtechnologies.com |
-| `NEXT_PUBLIC_SITE_URL` | No | Defaults to https://axiimtechnologies.com |
-
-Without a key, visitors see "Your message did not send" with the email address and phone number, and the server logs the reason. In development the form shows the reason too.
-
-The form allows 5 messages per address in 10 minutes. The count is held in memory by each server instance, so on a serverless host it slows abuse but is not a hard limit. Add a firewall rule at the host if you need one.
+It is off for now: not built, not linked, not in the sitemap, and `/clients` leads to the home page. It is built again once a case study is approved. At that point add `{ label: "Clients", href: "/clients" }` back to `nav` in `content/site.ts` and remove the `clients` rule from `public/.htaccess`.
 
 ## Deploy
 
-Built for Vercel, with nothing specific to it.
+The site is plain files plus one small PHP script for the contact form.
 
-- **Vercel:** import the repository, add the environment variables, deploy.
-- **Anywhere else:** `npm ci && npm run build && npm start` on a Node host. The contact form needs a server, so a purely static export will not work. The host must set `x-forwarded-for`.
+1. You push to `main`.
+2. GitHub Actions (`.github/workflows/deploy.yml`) checks the code, tests the form on a real PHP, builds the site and checks the output. If any step fails, nothing is published.
+3. It publishes only the finished files to the `deploy` branch.
+4. Hostinger pulls `deploy` into `public_html`.
 
-Before pointing the domain at it: add the Resend DNS records, send a real test message, and get the legal pages reviewed. The old URLs (`/clients`, `/services`, `/about`, `/contact`) are unchanged.
+Never check out, edit or merge `deploy` by hand. Every deploy replaces it.
+
+### Connect Hostinger (once)
+
+In hPanel, open **Websites**, then the dashboard of axiimtechnologies.com.
+
+1. **Back up.** Files, Backups: create or download a backup of the files. Or in File Manager, compress `public_html` and download it.
+2. **PHP version.** Advanced, PHP Configuration: choose 8.1 or later.
+3. **SSL.** Security, SSL: check that a certificate is active for the domain, before the new site goes live. The site sends every visitor to https.
+4. **Empty `public_html`**, including hidden files. Hostinger's Git needs an empty folder.
+5. **Give Hostinger access** (the repository is private). Advanced, Git: generate the SSH key under Private Git repository and copy it. In GitHub, open the repository's Settings, Deploy keys, Add deploy key, and paste it. Leave write access off.
+6. **Connect.** Back in Advanced, Git, create a repository:
+   - Repository: `git@github.com:Amay-S/axiim-technologies-website.git`
+   - Branch: `deploy`
+   - Directory: leave empty, which means `public_html`
+7. **Turn on auto-deploy.** Next to the new repository choose Auto deployment and copy the webhook address. In GitHub: Settings, Webhooks, Add webhook, paste it as the Payload URL, content type `application/json`, only the push event.
+8. **Add the email key**, as below.
+
+### The contact form
+
+`contact.php` sends through [Resend](https://resend.com). The key lives in a file **one level above** `public_html`, where the web server cannot serve it and deploys do not touch it.
+
+1. In Resend, verify axiimtechnologies.com (it gives you DNS records to add) and create an API key with sending access.
+2. In hPanel's File Manager, open the folder that contains `public_html` (`domains/axiimtechnologies.com`).
+3. Create `axiim-config.php` there with the contents of `server/axiim-config.example.php`, and fill in the key.
+4. Set its permissions to 600.
+5. Send a message through the live form and check that it arrives.
+
+Without the file, visitors see "Your message did not send" with the email address and phone number, and the reason is in the PHP error log.
+
+The script repeats every check the browser makes, drops bots with a hidden field, refuses line breaks in one-line fields (so nobody can add email headers), and allows 5 messages per visitor in 10 minutes and 60 per hour in total. The count is kept in `axiim-data/`, next to the config. If you put a proxy such as Cloudflare in front of the site, set `client_ip_header` in the config, or all visitors share one limit.
+
+Security headers, the 404 page, caching and the https redirect are in `public/.htaccess`.
 
 ## How the 3D works
 
 - `src/three/geometry.ts` loads `public/brand/mark-color.svg` and extrudes it, so the object always matches the logo.
-- `plates.ts` holds the six plates and their interiors. `models.ts` holds the case study scenes and the office map.
+- `plates.ts` holds the six plates and their interiors. `scenes.ts` holds the scenes of the inner pages. `models.ts` holds the case study scenes and the office map.
 - `glass.ts` holds the glass and polished metal, the hero and the services scene, with the grid, light pulses and backdrop.
 - `World.tsx` is the one shared canvas. `<SceneSlot>` marks a place on a page where it should draw.
 - `/lab` shows every scene on its own, in development only.

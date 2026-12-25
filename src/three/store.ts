@@ -4,13 +4,21 @@
  */
 export type CaseScene = "checkout" | "calendar" | "grid" | "ledger" | "routes" | "path";
 
+/** What a scene stands on. Its backdrop fades to this color at the edges. */
+export type Ground = "page" | "surface" | "orange";
+
 export type SceneSpec =
-  | { kind: "mark"; calm?: boolean }
   | { kind: "hero" }
   | { kind: "services"; compact?: "page" | "menu" }
-  | { kind: "exploded" }
-  | { kind: "plate"; index: number }
-  | { kind: "case"; name: CaseScene }
+  /** The six layers side by side, one above each column of a six- or two-column grid. */
+  | { kind: "shelf" }
+  /** One layer, large. */
+  | { kind: "layer"; index: number }
+  /** All six in a line across the page, drawing together from left to right. */
+  | { kind: "row" }
+  /** The finished mark. */
+  | { kind: "assembled"; side: "left" | "right" | "center"; ground?: Ground }
+  | { kind: "case"; name: CaseScene; side?: boolean; ground?: Ground }
   | { kind: "offices" };
 
 export type Slot = {

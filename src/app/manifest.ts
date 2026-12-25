@@ -1,6 +1,8 @@
 import type { MetadataRoute } from "next";
 import { site } from "@content/site";
 
+export const dynamic = "force-static";
+
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: site.name,
@@ -8,8 +10,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: site.tagline,
     start_url: "/",
     display: "browser",
-    background_color: "#F3F5F6",
-    theme_color: "#0F1C2B",
+    background_color: "#0A0E14",
+    theme_color: "#0A0E14",
     icons: [192, 512].map((s) => ({ src: `/brand/app-icon-${s}.png`, sizes: `${s}x${s}`, type: "image/png" })),
   };
 }

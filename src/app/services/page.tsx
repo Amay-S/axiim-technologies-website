@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { services } from "@content/services";
-import { SceneSlot } from "@/three/SceneSlot";
-import { Arrow, ClosingCta, PageHeader } from "@/components/ui";
+import { ServiceShelf } from "@/components/ServiceShelf";
+import { Arrow, ClosingCta } from "@/components/ui";
 import { pageMetadata } from "@/lib/metadata";
 
 export const metadata: Metadata = pageMetadata({
@@ -16,42 +16,38 @@ export const metadata: Metadata = pageMetadata({
 export default function ServicesPage() {
   return (
     <>
-      <PageHeader
-        title="Senior engineering, from first idea to steady running."
-        lead="Six services that work alone or together. Start with the one that matches the problem in front of you."
-      />
-      <ul className="wrap pb-[clamp(5rem,3.5rem+6vw,9rem)]">
-        {services.map((s, i) => (
-          <li
-            key={s.slug}
-            className="group relative grid items-center gap-x-8 gap-y-5 border-t border-line py-9 sm:grid-cols-[11rem_1fr] lg:grid-cols-12"
-          >
-            <SceneSlot
-              scene={{ kind: "plate", index: i }}
-              still={`plate-${s.slug}`}
-              className="aspect-square w-full max-w-44 lg:col-span-2"
-            />
-            <div className="lg:col-span-6">
-              <h2 className="type-section">
-                <Link href={`/services/${s.slug}`} className="after:absolute after:inset-0">
-                  {s.title}
-                </Link>
-              </h2>
-              <p className="mt-3 max-w-[56ch] text-muted">{s.summary}</p>
-            </div>
-            <div className="sm:col-start-2 lg:col-span-3 lg:col-start-9">
-              <h3 className="font-bold">Who it’s for</h3>
-              <p className="mt-1 text-muted">{s.audience}</p>
-            </div>
-            <span className="hidden justify-self-end text-link lg:block">
-              <Arrow className="scale-150" />
-            </span>
-          </li>
-        ))}
-      </ul>
+      <header className="wrap grid items-end gap-x-8 gap-y-5 pt-[clamp(2rem,1.5rem+2.5vw,4rem)] pb-[clamp(1.5rem,1rem+2vw,3rem)] lg:grid-cols-12">
+        <h1 className="type-display max-w-[15ch] lg:col-span-8">
+          Senior engineering, from first idea to steady running.
+        </h1>
+        <p className="type-lead max-w-[36ch] text-muted lg:col-span-4">
+          Six services that work alone or together. Start with the one that matches the problem in front of you.
+        </p>
+      </header>
+      <ServiceShelf items={services.map(({ slug, title, short }) => ({ slug, title, short }))} />
+
+      <section aria-labelledby="problems-title" className="contrast">
+        <h2 id="problems-title" className="type-section reveal wrap pt-[clamp(3rem,2rem+3vw,5rem)] pb-8">
+          Which of these sounds like you?
+        </h2>
+        <ul>
+          {services.map((s) => (
+            <li key={s.slug}>
+              <Link href={`/services/${s.slug}`} className="sweep-row">
+                <span className="wrap grid items-center gap-x-8 gap-y-1 py-6 lg:grid-cols-12 lg:py-7">
+                  <span className="type-section text-balance lg:col-span-8">{s.problem.title}</span>
+                  <span className="sweep-muted flex items-center justify-between gap-4 font-medium lg:col-span-4">
+                    {s.title} <Arrow />
+                  </span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
       <ClosingCta
         title="Not sure which one fits?"
-        body="Describe the problem in a few lines. We will suggest where to start."
+        body="Describe the problem in a few lines and we can work out where to start."
       />
     </>
   );

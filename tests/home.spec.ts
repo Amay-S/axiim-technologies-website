@@ -53,7 +53,7 @@ test("hero labels point at the layers and link to the services", async ({ page }
     page.locator("[data-layer] a").evaluateAll((all) => Math.max(...all.map((a) => a.getBoundingClientRect().right)));
   await expect.poll(rightmost).toBeLessThanOrEqual(1440);
   await page.locator("[data-layer='3'] a").click();
-  await expect(page).toHaveURL(/\/services\/data-ai$/);
+  await expect(page).toHaveURL(/\/services\/data-ai\/$/);
 });
 
 test("skip link moves focus to the content", async ({ page }) => {
@@ -75,10 +75,40 @@ test("the object is drawn after a long scroll jump", async ({ page }) => {
     const png = await page.screenshot({ clip: { x, y, width: 300, height: 250 } });
     return Math.max(...(await sharp(png).stats()).channels.map((c) => c.stdev));
   };
-  for (const [selector, x, y] of [["#services", 60, 330], ["#hero", 760, 330], ["#services", 60, 330]] as const) {
+  for (const [selector, x, y] of [
+    ["#services", 60, 330],
+    ["#hero", 760, 330],
+    ["#services", 60, 330],
+  ] as const) {
     await page.locator(selector).evaluate((el) => scrollTo(0, el.getBoundingClientRect().top + scrollY - 68));
     await expect.poll(() => spread(x, y), { message: selector, timeout: 10_000 }).toBeGreaterThan(8);
   }
+});
+
+test("services come straight after the hero, and the page is not overlong", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  expect(await page.locator("main section[id]").evaluateAll((all) => all.map((s) => s.id))).toEqual([
+    "hero",
+    "services",
+    "engage",
+    "deliver",
+    "closing",
+  ]);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(7200);
+});
+
+test("with reduced motion, no old frame stays behind after a jump", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await allowSoftware3D(page);
+  await page.goto("/services/");
+  await page.waitForSelector("html[data-gl=on]", { timeout: 20_000 });
+  await page.locator("#problems-title").evaluate((el) => scrollTo(0, el.getBoundingClientRect().top + scrollY - 68));
+  await page.waitForTimeout(800);
+  const shown = await page.screenshot();
+  await page.addStyleTag({ content: "[data-scene-canvas]{visibility:hidden}" });
+  expect(shown.equals(await page.screenshot())).toBe(true);
 });
 
 for (const theme of ["light", "dark"] as const)
@@ -90,7 +120,10 @@ for (const theme of ["light", "dark"] as const)
     const check = async (state: string) => {
       await page.waitForTimeout(700); // fades finish
       const { violations } = await new AxeBuilder({ page }).analyze();
-      expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`), state).toEqual([]);
+      expect(
+        violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`),
+        state,
+      ).toEqual([]);
     };
     await check("settled");
     await page.locator("[data-layer='2'] a").focus();

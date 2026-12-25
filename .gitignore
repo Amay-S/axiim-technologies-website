@@ -12,3 +12,4 @@ playwright-report
 .lighthouse
 .screenshots
 *.log
+axiim-config.php

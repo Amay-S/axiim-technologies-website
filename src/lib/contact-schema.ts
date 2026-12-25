@@ -6,7 +6,7 @@ z.config({ jitless: true });
 
 export const NOT_SURE = "not-sure";
 
-/** One schema for the browser and the server. */
+/** Checks the form in the browser. public/contact.php repeats the same rules on the server. */
 export const contactSchema = z.object({
   name: z
     .string()
@@ -20,7 +20,11 @@ export const contactSchema = z.object({
     .min(1, "Enter your work email so we can reply.")
     .max(200, "Keep your email under 200 characters.")
     .email("Enter an email address like name@company.com."),
-  company: z.string().trim().max(150, "Keep the company name under 150 characters."),
+  company: z
+    .string()
+    .trim()
+    .max(150, "Keep the company name under 150 characters.")
+    .regex(/^[^\r\n]*$/, "Keep the company name on one line."),
   service: z.enum([...serviceSlugs, NOT_SURE], "Choose a service, or “Not sure yet”."),
   message: z
     .string()
@@ -36,9 +40,6 @@ export type ContactField = keyof ContactValues;
 export type ContactState = {
   status: "idle" | "sent" | "invalid" | "limited" | "failed";
   errors?: Partial<Record<ContactField, string>>;
-  values?: Partial<Record<ContactField, string>>;
-  /** Only ever set in development. */
-  devNote?: string;
 };
 
 export const serviceFromQuery = (search: string) => {

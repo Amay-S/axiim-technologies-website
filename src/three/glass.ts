@@ -17,7 +17,7 @@ import { type MarkGeometry, PLATES, SLAB, THICKNESS } from "./geometry";
 import { MaterialSet } from "./materials";
 import { ease, type Frame, Intro, lerp, type Model } from "./models";
 import { Plate } from "./plates";
-import { store } from "./store";
+import { type Ground, store } from "./store";
 
 const { damp } = MathUtils;
 const c = (hex: string) => new Color(hex);
@@ -30,13 +30,17 @@ const tones = {
   smokeLight: c("#56677a"),
   smokeDark: c("#6d8296"),
   restLight: c("#aeb7c0"),
-  restDark: c("#2b343e"),
+  restDark: c("#566472"),
 };
 
 /** Smoked glass on the left, polished orange metal on the right, bright metal inside. */
-class GlassSet extends MaterialSet {
+export class GlassSet extends MaterialSet {
   private real: boolean | null = null;
-  constructor(private thickness: number) {
+  /** ink: polished near-black metal in place of the orange. */
+  constructor(
+    private thickness: number,
+    private ink = false,
+  ) {
     super();
     this.left.setValues({ roughness: 0.03, metalness: 0, clearcoat: 0, ior: 1.48, specularIntensity: 1 });
     this.right.setValues({ roughness: 0.13, metalness: 1 });
@@ -68,6 +72,7 @@ class GlassSet extends MaterialSet {
     this.left.attenuationDistance = lerp(1.3, 1.1, dark);
     const rest = tones.restLight.clone().lerp(tones.restDark, dark);
     this.right.color.copy(tones.orangeLight).lerp(tones.orangeDark, dark).lerp(rest, dim);
+    if (this.ink) this.right.color.set("#1b2836");
     this.right.roughness = lerp(0.16, 0.32, dim);
     this.floor.color
       .copy(tones.metal)
@@ -81,8 +86,15 @@ class GlassSet extends MaterialSet {
   }
 }
 
+/** The same values as the page colors in globals.css, light then dark. */
+const grounds: Record<Ground, [string, string]> = {
+  page: ["#f3f5f6", "#0a0e14"],
+  surface: ["#ffffff", "#121922"],
+  orange: ["#e85d04", "#e85d04"],
+};
+
 /** A pool of light on the wall behind the object. It fades to the page color at the edges. */
-class Backdrop extends Mesh<PlaneGeometry, ShaderMaterial> {
+export class Backdrop extends Mesh<PlaneGeometry, ShaderMaterial> {
   /** fadeTop: false when nothing sits above the scene. */
   constructor(fadeTop = true) {
     super(
@@ -125,12 +137,19 @@ class Backdrop extends Mesh<PlaneGeometry, ShaderMaterial> {
     this.frustumCulled = false;
     this.renderOrder = -10;
   }
-  update(f: Frame, x: number, y: number, radius: number, surface = false) {
+  update(f: Frame, x: number, y: number, radius: number, ground: Ground = "page") {
     const u = this.material.uniforms;
     const d = f.dark;
-    u.page!.value.set(surface ? "#ffffff" : "#f3f5f6").lerp(c(surface ? "#121922" : "#0a0e14"), d);
-    u.pool!.value.set("#ffffff").lerp(c("#37444f"), d);
-    u.shade!.value.set("#c9d2d9").lerp(c("#111820"), d);
+    const [light, dark] = grounds[ground];
+    u.page!.value.set(light).lerp(c(dark), d);
+    u.pool!.value.set(ground === "orange" ? "#ff8a3d" : "#ffffff").lerp(
+      c(ground === "orange" ? "#ff8a3d" : "#37444f"),
+      d,
+    );
+    u.shade!.value.set(ground === "orange" ? "#d94f00" : "#c9d2d9").lerp(
+      c(ground === "orange" ? "#d94f00" : "#111820"),
+      d,
+    );
     u.center!.value.set(x, y);
     u.aspect!.value = f.aspect;
     u.radius!.value = radius;
@@ -139,7 +158,7 @@ class Backdrop extends Mesh<PlaneGeometry, ShaderMaterial> {
   }
 }
 
-const shadowless = (m: Mesh) => {
+export const shadowless = (m: Mesh) => {
   m.castShadow = m.receiveShadow = false;
   return m;
 };
@@ -148,7 +167,7 @@ const flat =
   "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
 
 /** Drawing-board lines on the wall behind the layers, in the object's own perspective. */
-class Grid extends Mesh<PlaneGeometry, ShaderMaterial> {
+export class Grid extends Mesh<PlaneGeometry, ShaderMaterial> {
   constructor() {
     super(
       new PlaneGeometry(24, 24),
@@ -184,7 +203,7 @@ class Grid extends Mesh<PlaneGeometry, ShaderMaterial> {
 }
 
 /** Thin pulses of light that travel along the outline of a layer. */
-class Edges extends Mesh<BufferGeometry, ShaderMaterial> {
+export class Edges extends Mesh<BufferGeometry, ShaderMaterial> {
   /** front: height of the glass face above the face of the orange frame. */
   constructor(g: MarkGeometry, phase: number, front: number) {
     super(
@@ -230,6 +249,23 @@ class Edges extends Mesh<BufferGeometry, ShaderMaterial> {
   }
 }
 
+export type Layer = { plate: Plate; edges: Edges };
+/** One plate with its left half set in a slab of glass, and light running along its outline. */
+export function layer(g: MarkGeometry, i: number, thickness = 1): Layer {
+  const plate = new Plate(g, i, true, new GlassSet(0.22 * thickness));
+  plate.left.geometry = g.glassSlab;
+  plate.left.scale.z = thickness;
+  plate.left.position.z = -(SLAB * thickness - THICKNESS) / 2 + 0.02;
+  shadowless(plate.left);
+  // The inserts and pins travel furthest: keep them inside the glass.
+  if (i === 4 || (i === 3 && thickness < 1)) plate.inner.scale.z = 0.72;
+  const front = plate.left.position.z + SLAB * thickness;
+  const edges = new Edges(g, i * 0.17, front - THICKNESS);
+  edges.position.z = front + 0.004;
+  plate.group.add(edges);
+  return { plate, edges };
+}
+
 /** Thickness of the glass in the hero, where the layers stand close together. */
 const THIN = 0.62;
 const PITCH = 0.3;
@@ -250,24 +286,10 @@ export class HeroModel implements Model {
   private look = { x: 0, y: 0 };
 
   constructor(g: MarkGeometry) {
-    this.plates = this.lit.map((_, i) => {
-      const p = new Plate(g, i, true, new GlassSet(0.2));
-      p.left.geometry = g.glassSlab;
-      p.left.scale.z = THIN;
-      p.left.position.z = -(SLAB * THIN - THICKNESS) / 2 + 0.01;
-      shadowless(p.left);
-      // The inserts and pins travel furthest: keep them inside the glass.
-      if (i === 3 || i === 4) p.inner.scale.z = 0.7;
-      this.body.add(p.group);
-      return p;
-    });
-    this.edges = this.plates.map((p, i) => {
-      const front = p.left.position.z + SLAB * THIN;
-      const e = new Edges(g, i * 0.17, front - THICKNESS);
-      e.position.z = front + 0.004;
-      p.group.add(e);
-      return e;
-    });
+    const layers = this.lit.map((_, i) => layer(g, i, THIN));
+    this.plates = layers.map((l) => l.plate);
+    this.edges = layers.map((l) => l.edges);
+    this.body.add(...this.plates.map((p) => p.group));
     // The labels point at the left end of the orange frame's top edge.
     const top = Math.max(...g.parts["leg-right"].map((p) => p.y));
     const x = Math.min(...g.parts["leg-right"].filter((p) => top - p.y < 0.02).map((p) => p.x));
@@ -342,23 +364,10 @@ export class ServicesModel implements Model {
     private compact?: "page" | "menu",
   ) {
     if (compact) this.fit = 2.55;
-    this.plates = this.focus.map((_, i) => {
-      const p = new Plate(g, i, true, new GlassSet(0.22));
-      p.left.geometry = g.glassSlab;
-      p.left.position.z = -(SLAB - THICKNESS) / 2 + 0.03;
-      shadowless(p.left);
-      // The inserts travel furthest: keep them inside the glass.
-      if (i === 4) p.inner.scale.z = 0.72;
-      this.body.add(p.group);
-      return p;
-    });
-    this.edges = this.plates.map((p, i) => {
-      const front = p.left.position.z + SLAB;
-      const e = new Edges(g, i * 0.17, front - THICKNESS);
-      e.position.z = front + 0.004;
-      p.group.add(e);
-      return e;
-    });
+    const layers = this.focus.map((_, i) => layer(g, i));
+    this.plates = layers.map((l) => l.plate);
+    this.edges = layers.map((l) => l.edges);
+    this.body.add(...this.plates.map((p) => p.group));
     this.grid.position.set(0, 0, -2.6);
     this.grid.rotation.set(0.14, 0.42, 0);
     this.group.add(this.backdrop, this.grid, this.body);
@@ -382,12 +391,18 @@ export class ServicesModel implements Model {
       const slot = new Vector3(-0.72, 0.06, -1.1).add(new Vector3(0, 0, 1.15 - k * 0.5).applyQuaternion(row));
       p.group.position.copy(slot).lerp(new Vector3(0.12, 0, 0.75), e);
       p.group.quaternion.copy(row).slerp(face, e);
-      p.materials.set(f.dark, 1 - e);
+      p.materials.set(f.dark, 1 - e, e * 0.12 * f.dark);
       if (!f.still) this.clock[k]! += f.dt * (0.12 + 0.88 * e);
       p.update(this.clock[k]!);
       this.edges[k]!.update(f.t, e, 0);
     });
-    const glow = this.backdrop.update(f, wide ? 0.34 : 0.5, 0.5, wide ? 0.62 : 0.6, this.compact === "menu");
+    const glow = this.backdrop.update(
+      f,
+      wide ? 0.34 : 0.5,
+      0.5,
+      wide ? 0.62 : 0.6,
+      this.compact === "menu" ? "surface" : "page",
+    );
     return !f.still || moving || glow;
   }
   dispose() {

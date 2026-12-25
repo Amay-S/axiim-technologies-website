@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getCaseStudy } from "@content/case-studies";
+import { caseForService } from "@content/case-studies";
 import { site } from "@content/site";
 import { getService, services } from "@content/services";
-import { UnapprovedTag } from "@/components/CaseCard";
+import { CasePanels } from "@/components/CasePanels";
 import { Faqs } from "@/components/Faqs";
-import { Arrow, Breadcrumbs, ButtonLink, ClosingCta, JsonLd } from "@/components/ui";
+import { Breadcrumbs, ButtonLink, ClosingCta, JsonLd } from "@/components/ui";
 import { SceneSlot } from "@/three/SceneSlot";
 import { pageMetadata } from "@/lib/metadata";
 
@@ -27,41 +27,43 @@ export default async function ServicePage({ params }: Props) {
   if (!s) notFound();
   const index = services.indexOf(s);
   const next = services[(index + 1) % services.length]!;
-  const related = getCaseStudy(s.relatedCase);
+  const previous = services[(index + services.length - 1) % services.length]!;
+  const related = caseForService(s.slug);
   const contact = `/contact?service=${s.slug}`;
 
   return (
     <>
-      <div className="wrap pt-6 lg:pt-8">
-        <Breadcrumbs
-          items={[
-            { label: "Services", href: "/services" },
-            { label: s.title, href: `/services/${s.slug}` },
-          ]}
-        />
-      </div>
-      <header className="wrap grid items-center gap-x-8 gap-y-8 pt-6 pb-16 lg:grid-cols-12 lg:pb-24">
-        <div className="lg:col-span-7">
-          <h1 className="type-title">{s.title}</h1>
-          <p className="type-lead mt-6 max-w-[50ch] text-muted">{s.summary}</p>
-          <div className="mt-9">
+      <section className="stage">
+        <div className="absolute inset-0">
+          <SceneSlot
+            scene={{ kind: "layer", index }}
+            still={`layer-${s.slug}`}
+            cover
+            interactive
+            className="size-full"
+          />
+        </div>
+        <div data-clear className="stage-text wrap">
+          <Breadcrumbs
+            items={[
+              { label: "Services", href: "/services" },
+              { label: s.title, href: `/services/${s.slug}` },
+            ]}
+          />
+          <h1 className="type-hero mt-3 max-w-[7.2em]">{s.title}</h1>
+          <p className="type-lead mt-7 max-w-[42ch] text-muted">{s.summary}</p>
+          <div className="mt-8">
             <ButtonLink href={contact} arrow>
               Talk to us about this
             </ButtonLink>
           </div>
         </div>
-        <SceneSlot
-          scene={{ kind: "plate", index }}
-          still={`plate-${s.slug}`}
-          interactive
-          className="mx-auto aspect-square w-full max-w-md lg:col-span-5 lg:max-w-none"
-        />
-      </header>
+      </section>
 
-      <section className="border-y border-line bg-surface">
+      <section className="surface-band">
         <div className="wrap section grid gap-x-8 gap-y-8 lg:grid-cols-12">
-          <h2 className="type-section lg:col-span-6">{s.problem.title}</h2>
-          <div className="type-lead space-y-5 text-muted lg:col-span-5 lg:col-start-8">
+          <h2 className="type-display reveal lg:col-span-7">{s.problem.title}</h2>
+          <div className="type-lead space-y-5 self-end text-muted lg:col-span-5">
             {s.problem.body.map((p) => (
               <p key={p}>{p}</p>
             ))}
@@ -69,77 +71,60 @@ export default async function ServicePage({ params }: Props) {
         </div>
       </section>
 
-      <section className="wrap section">
-        <h2 className="type-section">How we approach it</h2>
-        <ol className="mt-12 grid gap-x-10 gap-y-10 md:grid-cols-3">
+      <section aria-labelledby="gets-title" className="wrap section grid gap-x-8 gap-y-10 lg:grid-cols-12">
+        <div className="lg:col-span-4">
+          <h2 id="gets-title" className="type-section reveal">
+            What you get
+          </h2>
+          <h3 className="type-item mt-10 border-t-2 border-action pt-4">Who it’s for</h3>
+          <p className="type-lead mt-2 max-w-[30ch] text-muted">{s.audience}</p>
+        </div>
+        <ul className="lg:col-span-8">
+          {s.deliverables.map((d) => (
+            <li key={d.title} className="grid gap-x-8 gap-y-2 border-t border-line py-7 last:border-b md:grid-cols-2">
+              <h3 className="type-sub">{d.title}</h3>
+              <p className="text-muted">{d.body}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="approach-title" className="contrast">
+        <h2 id="approach-title" className="type-section reveal wrap pt-[clamp(3rem,2rem+3vw,5rem)]">
+          How we approach it
+        </h2>
+        <ol className="steps">
           {s.approach.map((a) => (
-            <li key={a.title} className="border-t-2 border-text pt-5">
-              <h3 className="type-sub">{a.title}</h3>
-              <p className="mt-3 max-w-[44ch] text-muted">{a.body}</p>
+            <li key={a.title}>
+              <h3 className="type-section">{a.title}</h3>
+              <p className="mt-4 max-w-[40ch] text-muted">{a.body}</p>
             </li>
           ))}
         </ol>
       </section>
 
-      <section className="wrap grid gap-x-8 gap-y-14 pb-[clamp(5rem,3.5rem+6vw,9.5rem)] lg:grid-cols-12">
-        <div className="lg:col-span-7">
-          <h2 className="type-section">What you get</h2>
-          <ul className="mt-8">
-            {s.deliverables.map((d) => (
-              <li key={d.title} className="border-t border-line py-6">
-                <h3 className="type-sub">{d.title}</h3>
-                <p className="measure mt-2 text-muted">{d.body}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="lg:col-span-4 lg:col-start-9">
-          <h2 className="type-section">Who it’s for</h2>
-          <p className="type-lead mt-8 border-t border-line pt-6 text-muted">{s.audience}</p>
-        </div>
-      </section>
+      {related && <CasePanels items={[related]} />}
 
-      {related && (
-        <section className="relative border-y border-line bg-surface">
-          <div className="wrap grid items-center gap-x-10 gap-y-8 py-16 lg:grid-cols-12">
-            <SceneSlot
-              scene={{ kind: "case", name: related.illustration }}
-              still={`case-${related.illustration}`}
-              className="aspect-4/3 w-full max-w-md lg:col-span-5"
-            />
-            <div className="lg:col-span-6">
-              {!related.approved && <UnapprovedTag />}
-              <h2 className="type-section mt-3">
-                <Link href={`/clients/${related.slug}`} className="after:absolute after:inset-0">
-                  {related.client}
-                </Link>
-              </h2>
-              <p className="measure mt-4 text-muted">{related.work}</p>
-              <p className="type-sub mt-5">{related.result}</p>
-            </div>
-          </div>
-        </section>
-      )}
-
-      <section className={`wrap grid gap-x-8 gap-y-8 pb-20 lg:grid-cols-12 ${related ? "pt-20 lg:pt-28" : ""}`}>
-        <h2 className="type-section lg:col-span-4">Common questions</h2>
-        <div className="lg:col-span-7 lg:col-start-6">
+      <section aria-labelledby="faq-title" className="wrap section grid gap-x-8 gap-y-8 lg:grid-cols-12">
+        <h2 id="faq-title" className="type-section reveal lg:col-span-4">
+          Common questions
+        </h2>
+        <div className="lg:col-span-8">
           <Faqs items={s.faqs} />
         </div>
       </section>
 
-      <div className="wrap pb-20">
-        <Link
-          href={`/services/${next.slug}`}
-          className="group flex min-h-20 items-center justify-between gap-6 border-y border-line py-6"
-        >
-          <span>
-            <span className="block text-muted">Next service</span>
-            <span className="type-sub">{next.title}</span>
-          </span>
-          <Arrow className="scale-150 text-link" />
-        </Link>
-      </div>
+      <nav aria-label="Other services" className="turn">
+        {[
+          { label: "Previous", s: previous },
+          { label: "Next", s: next },
+        ].map((t) => (
+          <Link key={t.label} href={`/services/${t.s.slug}`} className="sweep-row">
+            <span className="sweep-muted">{t.label}</span>
+            <span className="type-section">{t.s.title}</span>
+          </Link>
+        ))}
+      </nav>
 
       <ClosingCta href={contact} />
       <JsonLd
@@ -148,7 +133,7 @@ export default async function ServicePage({ params }: Props) {
           "@type": "Service",
           name: s.title,
           description: s.summary,
-          url: new URL(`/services/${s.slug}`, site.url).href,
+          url: new URL(`/services/${s.slug}/`, site.url).href,
           provider: { "@type": "Organization", name: site.name, url: site.url },
           audience: { "@type": "Audience", audienceType: s.audience },
         }}

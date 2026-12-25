@@ -1,10 +1,9 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useForm } from "react-hook-form";
 import { site } from "@content/site";
-import { sendMessage } from "@/app/contact/actions";
 import {
   contactSchema,
   NOT_SURE,
@@ -14,6 +13,8 @@ import {
   type ContactValues,
 } from "@/lib/contact-schema";
 
+/** public/contact.php. Without JavaScript the browser posts straight to it. */
+const ACTION = "/contact.php";
 const noop = () => () => {};
 
 export function ContactForm({ services }: { services: { slug: string; title: string }[] }) {
@@ -22,11 +23,7 @@ export function ContactForm({ services }: { services: { slug: string; title: str
     () => true,
     () => false,
   );
-  // Without JavaScript the browser posts straight to the server action and this state
-  // comes back with the page. With JavaScript, `result` is used instead.
-  const [posted, formAction] = useActionState(sendMessage, { status: "idle" } as ContactState);
-  const [result, setResult] = useState<ContactState | null>(null);
-  const state = result ?? posted;
+  const [state, setResult] = useState<ContactState>({ status: "idle" });
   const sentHeading = useRef<HTMLHeadingElement>(null);
 
   const {
@@ -38,13 +35,7 @@ export function ContactForm({ services }: { services: { slug: string; title: str
     formState: { errors, isSubmitting },
   } = useForm<ContactValues>({
     resolver: zodResolver(contactSchema),
-    defaultValues: {
-      name: posted.values?.name ?? "",
-      email: posted.values?.email ?? "",
-      company: posted.values?.company ?? "",
-      service: (posted.values?.service as ContactValues["service"]) ?? NOT_SURE,
-      message: posted.values?.message ?? "",
-    },
+    defaultValues: { name: "", email: "", company: "", service: NOT_SURE, message: "" },
   });
 
   useEffect(() => {
@@ -61,7 +52,14 @@ export function ContactForm({ services }: { services: { slug: string; title: str
     setResult({ status: "idle" });
     let next: ContactState;
     try {
-      next = await sendMessage({ status: "idle" }, new FormData(form));
+      const res = await fetch(ACTION, {
+        method: "POST",
+        body: new FormData(form),
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(35_000), // A dead connection must not leave the form waiting.
+      });
+      next = (await res.json()) as ContactState;
+      if (!next.status) throw new Error("Unexpected answer");
     } catch {
       next = { status: "failed" }; // Offline, or the server could not be reached.
     }
@@ -76,13 +74,12 @@ export function ContactForm({ services }: { services: { slug: string; title: str
 
   if (state.status === "sent") {
     return (
-      <div className="mt-12 border-t-2 border-action pt-7" role="status">
-        <h2 ref={sentHeading} tabIndex={-1} className="type-section outline-none">
+      <div className="mt-8 border-t-2 border-action pt-7" role="status">
+        <h3 ref={sentHeading} tabIndex={-1} className="type-section outline-none">
           Thanks. Your message is on its way.
-        </h2>
+        </h3>
         <p className="type-lead measure mt-4 text-muted">
-          A person on our team will read it and reply within 1 business day. We have also sent a short confirmation to
-          your email.
+          We reply within 1 business day. We have also sent a short confirmation to your email.
         </p>
         <button type="button" className="button button-secondary mt-8" onClick={() => setResult({ status: "idle" })}>
           Send another message
@@ -91,7 +88,7 @@ export function ContactForm({ services }: { services: { slug: string; title: str
     );
   }
 
-  const error = (f: ContactField) => errors[f]?.message ?? (result ? undefined : posted.errors?.[f]);
+  const error = (f: ContactField) => errors[f]?.message;
   const control = (f: ContactField) => ({
     id: f,
     "aria-invalid": error(f) ? true : undefined,
@@ -102,10 +99,11 @@ export function ContactForm({ services }: { services: { slug: string; title: str
 
   return (
     <form
-      action={formAction}
+      action={ACTION}
+      method="post"
       onSubmit={submit}
       noValidate={hydrated}
-      className="mt-12 grid gap-x-6 gap-y-7 sm:grid-cols-2"
+      className="mt-8 grid gap-x-6 gap-y-6 sm:grid-cols-2"
     >
       <Field name="name" label="Name" error={error("name")}>
         <input type="text" autoComplete="name" required {...control("name")} />
@@ -170,7 +168,11 @@ export function ContactForm({ services }: { services: { slug: string; title: str
                 </a>
                 .
               </p>
-              {state.devNote && <p className="mt-3 font-mono text-sm">Development only: {state.devNote}</p>}
+              {process.env.NODE_ENV === "development" && (
+                <p className="mt-3 font-mono text-sm">
+                  Development only: contact.php does not run under npm run dev. Use npm run preview.
+                </p>
+              )}
             </div>
           )}
         </div>
@@ -186,7 +188,7 @@ export function ContactForm({ services }: { services: { slug: string; title: str
         </span>
         <p className="mt-5 max-w-[52ch] text-base text-muted">
           We use your details only to reply to you. Read our{" "}
-          <a href="/privacy" className="text-link">
+          <a href="/privacy/" className="text-link">
             privacy page
           </a>
           .

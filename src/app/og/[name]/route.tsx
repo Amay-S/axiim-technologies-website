@@ -1,14 +1,15 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ImageResponse } from "next/og";
+import { hasApprovedWork } from "@content/case-studies";
 import { services } from "@content/services";
 
 /** One social image per page, drawn at build time to match brand/og-image.png. */
 const titles: Record<string, string> = {
   services: "Senior engineering, from first idea to steady running.",
-  clients: "Software for industries where it has to work.",
-  about: "Good engineering can be opened up and inspected.",
-  process: "You always know what happens next.",
+  ...(hasApprovedWork && { clients: "Who we work with." }),
+  about: "Three offices, one engineering team.",
+  process: "Five stages, one connected line.",
   contact: "Tell us what you’re building.",
   privacy: "Privacy",
   terms: "Terms",
@@ -17,10 +18,10 @@ const titles: Record<string, string> = {
 
 export const dynamic = "force-static";
 export const dynamicParams = false;
-export const generateStaticParams = () => Object.keys(titles).map((name) => ({ name }));
+export const generateStaticParams = () => Object.keys(titles).map((name) => ({ name: `${name}.png` }));
 
 export async function GET(_: Request, { params }: { params: Promise<{ name: string }> }) {
-  const { name } = await params;
+  const name = (await params).name.replace(".png", "");
   const root = process.cwd();
   const [font, logo] = await Promise.all([
     readFile(path.join(root, "src/assets/red-hat-display-latin-700-normal.woff")),

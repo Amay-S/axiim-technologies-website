@@ -7,20 +7,9 @@ import {
   type Material,
   Matrix4,
   Mesh,
-  PlaneGeometry,
 } from "three";
-import {
-  FLOOR,
-  hexPoints,
-  legCells,
-  LID,
-  type MarkGeometry,
-  PLATES,
-  ringGeometry,
-  shapes,
-  THICKNESS,
-} from "./geometry";
-import { contactShadowMaterial, MaterialSet, palette } from "./materials";
+import { FLOOR, hexPoints, legCells, type MarkGeometry, ringGeometry, shapes, THICKNESS } from "./geometry";
+import { MaterialSet, palette } from "./materials";
 
 const m4 = new Matrix4();
 type Update = (t: number) => void;
@@ -294,59 +283,5 @@ export class Plate {
     this.group.traverse((o) => {
       if (o instanceof InstancedMesh) o.dispose();
     });
-  }
-}
-
-/** All six plates and the front cover. Plate 1 is at the front. */
-export class Mark {
-  group = new Group();
-  plates: Plate[];
-  lid = new Group();
-  lidMaterials = new MaterialSet();
-  shadow: Mesh;
-
-  /** Leave out the interiors when the mark never opens; they are most of the geometry. */
-  constructor(mark: MarkGeometry, interiors = true) {
-    this.plates = Array.from({ length: PLATES }, (_, i) => new Plate(mark, i, interiors));
-    const l = new Mesh(mark.lidLeft, this.lidMaterials.left);
-    const r = new Mesh(mark.lidRight, this.lidMaterials.right);
-    [l, r].forEach((m) => (m.castShadow = m.receiveShadow = true));
-    this.lid.add(l, r);
-    this.shadow = new Mesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), contactShadowMaterial());
-    this.shadow.position.y = -1.012;
-    this.group.add(...this.plates.map((p) => p.group), this.lid, this.shadow);
-    this.assemble(0);
-  }
-
-  /**
-   * gap: space between plates. slide: how far the left and right halves are apart.
-   * Both are zero for the finished mark.
-   */
-  assemble(gap: number, slide = 0) {
-    const pitch = THICKNESS + gap;
-    const depth = PLATES * THICKNESS + LID;
-    this.plates.forEach((p, i) => {
-      p.group.position.set(0, 0, ((PLATES - 1) / 2) * pitch - i * pitch - THICKNESS / 2 - LID / 2);
-      const s = slide * (1 + i * 0.35);
-      p.left.position.set(-s, -s * 0.5, 0);
-      p.right.position.set(s, s * 0.5, 0);
-      p.inner.visible = gap > 0.004;
-    });
-    this.lid.position.set(0, 0, this.plates[0]!.group.position.z + THICKNESS + gap);
-    this.lid.scale.setScalar(1);
-    this.lid.children[0]!.position.set(-slide * 1.4, -slide * 0.7, 0);
-    this.lid.children[1]!.position.set(slide * 1.4, slide * 0.7, 0);
-    this.shadow.scale.set(3.3, 1, (depth + gap * PLATES) * 2.3);
-  }
-  tone(dark: number) {
-    this.plates.forEach((p) => p.materials.set(dark));
-    this.lidMaterials.set(dark);
-    (this.shadow.material as Material).opacity = 0.42 + dark * 0.33;
-  }
-  dispose() {
-    this.plates.forEach((p) => p.dispose());
-    this.lidMaterials.dispose();
-    this.shadow.geometry.dispose();
-    (this.shadow.material as Material).dispose();
   }
 }

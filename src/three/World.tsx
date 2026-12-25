@@ -1,6 +1,6 @@
 "use client";
 
-import { Environment, Lightformer } from "@react-three/drei";
+import { Environment } from "@react-three/drei";
 import { Canvas, createPortal, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
@@ -25,7 +25,7 @@ const FOV = 24;
 const isDark = () => document.documentElement.dataset.theme === "dark";
 
 /** The two studios. Each is rendered once from area lights, so there is no HDR to download. */
-const studios = { light: new Scene(), dark: new Scene(), glassLight: new Scene(), glassDark: new Scene() };
+const studios = { light: new Scene(), dark: new Scene() };
 
 /** Render quality, lowered in steps when frames take too long. */
 const QUALITY = [
@@ -55,10 +55,9 @@ class View {
   rim = new DirectionalLight("#ffffff", 0);
   dark: number | null = null;
 
-  /** glass: the high-contrast studio for the hero and services scenes. */
-  constructor(private glass = false) {
+  constructor() {
     this.key.position.set(-2.6, 4.2, 5);
-    this.key.shadow.mapSize.setScalar(glass ? 2048 : 1024);
+    this.key.shadow.mapSize.setScalar(2048);
     this.key.shadow.radius = 5;
     this.key.shadow.bias = -0.0006;
     this.key.shadow.normalBias = 0.012;
@@ -77,17 +76,10 @@ class View {
     this.dark = MathUtils.damp(this.dark, target, 7, dt);
     if (Math.abs(this.dark - target) < 0.002) this.dark = target;
     const d = this.dark;
-    if (this.glass) {
-      this.scene.environment = (d < 0.5 ? studios.glassLight : studios.glassDark).environment;
-      this.scene.environmentIntensity = 0.4 + Math.abs(d - 0.5) * 1.2;
-      this.key.intensity = MathUtils.lerp(1.6, 1.2, d);
-      this.rim.intensity = MathUtils.lerp(1, 3, d);
-      return d;
-    }
     this.scene.environment = (d < 0.5 ? studios.light : studios.dark).environment;
-    this.scene.environmentIntensity = d < 0.5 ? 0.6 - d * 0.3 : 0.5 + (d - 0.5) * 0.76;
-    this.key.intensity = MathUtils.lerp(1.15, 0.9, d);
-    this.rim.intensity = d * 0.5;
+    this.scene.environmentIntensity = 0.4 + Math.abs(d - 0.5) * 1.2;
+    this.key.intensity = MathUtils.lerp(1.6, 1.2, d);
+    this.rim.intensity = MathUtils.lerp(1, 3, d);
     return d;
   }
   private state: "new" | "compiling" | "ready" = "new";
@@ -130,13 +122,14 @@ const frameFor = (t: number, dt: number, dark: number, slot: Slot): Frame => ({
   dark,
   yaw: 0,
   pitch: 0,
-  pointer: store.reducedMotion || slot.scene.kind !== "hero" ? { x: 0, y: 0 } : store.pointer,
+  pointer: store.reducedMotion || slot.scene.kind === "services" ? { x: 0, y: 0 } : store.pointer,
   active: slot.active,
   aspect: 1,
   width: 1,
   height: 1,
   px: 1,
   clear: 0,
+  end: 0,
   still: store.reducedMotion,
 });
 
@@ -159,9 +152,9 @@ function SlotView({ slot, mark, container }: { slot: Slot; mark: MarkGeometry; c
 
 function LiveSlot({ slot, mark, container }: { slot: Slot; mark: MarkGeometry; container: HTMLElement }) {
   const model = useMemo(() => createModel(slot.scene, mark), [slot, mark]);
-  const glass = slot.scene.kind === "hero" || slot.scene.kind === "services";
-  const view = useMemo(() => new View(glass), [glass]);
+  const view = useMemo(() => new View(), []);
   const textEnd = useMemo(() => slot.el.closest("section")?.querySelector("[data-clear]"), [slot]);
+  const textStart = useMemo(() => slot.el.closest("section")?.querySelector("[data-end]"), [slot]);
   const turn = useRef({ yaw: 0, pitch: 0 });
   const labels = useMemo(
     () =>
@@ -210,6 +203,7 @@ function LiveSlot({ slot, mark, container }: { slot: Slot; mark: MarkGeometry; c
       height: fit,
       px: r.height,
       clear: textEnd ? textEnd.getBoundingClientRect().bottom - r.top : r.height * 0.55,
+      end: textStart ? textStart.getBoundingClientRect().top - r.top : r.height,
     };
     if (model.update(frame) || turning || dark !== target) busy = true;
     const c = container.getBoundingClientRect();
@@ -234,7 +228,7 @@ function LiveSlot({ slot, mark, container }: { slot: Slot; mark: MarkGeometry; c
       view.camera.updateMatrixWorld();
       for (const { m, el } of labels) {
         if (!el) continue;
-        const p = model.group.children[0]!.localToWorld(new Vector3(m.x, m.y, m.z)).project(view.camera);
+        const p = (model as OfficesModel).marker(m, new Vector3()).project(view.camera);
         el.style.transform = `translate(${((p.x + 1) / 2) * r.width}px, ${((1 - p.y) / 2) * r.height}px) translate(-50%, -125%)`;
         el.style.opacity = "1";
       }
@@ -248,16 +242,21 @@ function Renderer({ container, onLevel }: { container: HTMLElement; onLevel: (le
   const { gl, invalidate } = useThree();
   const pace = useRef({ sum: 0, n: 0, level: 0, wasBusy: false });
   const ready = useRef(false);
+  const settle = useRef(0);
 
   useEffect(() => {
-    store.invalidate = () => invalidate();
+    // A lone frame after a jump is sometimes not shown by the browser, so a few follow it.
+    store.invalidate = () => {
+      settle.current = 3;
+      invalidate();
+    };
     const mobile = matchMedia("(max-width: 63.99rem), (pointer: coarse)").matches;
     pace.current.level = mobile ? 1 : 0;
     store.realGlass = !mobile;
     document.documentElement.dataset.glass = mobile ? "simple" : "real";
     gl.transmissionResolutionScale = 0.5;
     const wake = () => {
-      if (!document.hidden) invalidate();
+      if (!document.hidden) store.invalidate();
     };
     const observer = new MutationObserver(wake);
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -342,43 +341,10 @@ function Renderer({ container, onLevel }: { container: HTMLElement; onLevel: (le
       }
     }
     p.wasBusy = busy;
-    if (busy && !document.hidden) invalidate();
+    if (settle.current > 0) settle.current--;
+    if ((busy || settle.current > 0) && !document.hidden) invalidate();
   }, 1);
   return null;
-}
-
-function Studio() {
-  return (
-    <>
-      <Environment scene={studios.light} frames={1} resolution={256}>
-        <mesh scale={20}>
-          <sphereGeometry args={[1, 32, 16]} />
-          <meshBasicMaterial color="#8d969f" side={BackSide} />
-        </mesh>
-        <Lightformer intensity={3.8} position={[0, 6, 2]} rotation-x={Math.PI / 2} scale={[9, 6, 1]} />
-        <Lightformer intensity={4.5} position={[-6, 1.5, 2.5]} rotation-y={Math.PI / 2} scale={[4, 6, 1]} />
-        <Lightformer intensity={1.8} position={[6, 0.5, 3]} rotation-y={-Math.PI / 2} scale={[2, 7, 1]} />
-        <Lightformer intensity={2.1} position={[-1.5, 2.5, 8]} rotation-y={Math.PI} scale={[12, 5, 1]} />
-        <Lightformer
-          intensity={0.35}
-          color="#46566a"
-          position={[0, -5, 0]}
-          rotation-x={-Math.PI / 2}
-          scale={[14, 14, 1]}
-        />
-      </Environment>
-      <Environment scene={studios.dark} frames={1} resolution={256}>
-        <mesh scale={20}>
-          <sphereGeometry args={[1, 32, 16]} />
-          <meshBasicMaterial color="#1b2a3a" side={BackSide} />
-        </mesh>
-        <Lightformer intensity={5} position={[-1, 6, 1.5]} rotation-x={Math.PI / 2} scale={[7, 2.2, 1]} />
-        <Lightformer intensity={4} position={[-6, 1, 2]} rotation-y={Math.PI / 2} scale={[1.6, 6, 1]} />
-        <Lightformer intensity={1.3} position={[5, 1.5, -4]} rotation-y={-Math.PI / 4} scale={[1.4, 7, 1]} />
-        <Lightformer intensity={2.4} position={[-1.5, 2.5, 8]} rotation-y={Math.PI} scale={[11, 4, 1]} />
-      </Environment>
-    </>
-  );
 }
 
 /** A softbox that is bright in the middle and falls off to nothing, so reflections have no hard edge. */
@@ -416,10 +382,10 @@ type V3 = [number, number, number];
  * what the orange metal mirrors, the strip behind is the rim light, the one on the left draws
  * the long highlight along the glass.
  */
-function GlassStudio() {
+function Studio() {
   return (
     <>
-      <Environment scene={studios.glassLight} frames={1} resolution={512}>
+      <Environment scene={studios.light} frames={1} resolution={512}>
         <mesh scale={20}>
           <sphereGeometry args={[1, 32, 16]} />
           <meshBasicMaterial color="#8f9aa4" side={BackSide} />
@@ -431,14 +397,14 @@ function GlassStudio() {
         <Softbox at={[-2, 3, 8]} size={[8, 5]} power={2} />
         <Softbox at={[2, -6, 3]} size={[14, 8]} power={0.1} color="#0a0e14" />
       </Environment>
-      <Environment scene={studios.glassDark} frames={1} resolution={512}>
+      <Environment scene={studios.dark} frames={1} resolution={512}>
         <mesh scale={20}>
           <sphereGeometry args={[1, 32, 16]} />
           <meshBasicMaterial color="#10171f" side={BackSide} />
         </mesh>
         <Softbox at={[0, 7, -0.5]} size={[16, 4]} power={8} />
         <Softbox at={[-7, 1.4, 1.2]} size={[6, 11]} power={2.4} color="#fff7ee" />
-        <Softbox at={[7, 1.6, 3]} size={[4, 11]} power={1.7} color="#fff7ee" />
+        <Softbox at={[7, 1.6, 3]} size={[7, 12]} power={2} color="#ffeedd" />
         <Softbox at={[5, 2, -6]} size={[4, 12]} power={10} />
         <Softbox at={[-2, 3, 8]} size={[9, 3.5]} power={2.2} />
       </Environment>
@@ -487,7 +453,6 @@ export default function World({ onFail }: { onFail: () => void }) {
           }}
         >
           <Studio />
-          <GlassStudio />
           <Renderer container={container} onLevel={setLevel} />
           {[...store.slots.values()].map((s) => (
             <SlotView key={s.id} slot={s} mark={mark} container={container} />

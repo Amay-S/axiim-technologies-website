@@ -7,15 +7,16 @@ import {
   Mesh,
   PlaneGeometry,
   Shape,
-  type Color,
+  Color,
   type Vector3,
 } from "three";
 import { FLOOR, type MarkGeometry, ringGeometry, shapes } from "./geometry";
-import { contactShadowMaterial, MaterialSet, palette } from "./materials";
+import { contactShadowMaterial, type MaterialSet, palette } from "./materials";
 import mapData from "./map-data.json";
-import { HeroModel, ServicesModel } from "./glass";
-import { instanced, Mark, place, Plate } from "./plates";
-import type { CaseScene, SceneSpec } from "./store";
+import { Backdrop, GlassSet, HeroModel, ServicesModel } from "./glass";
+import { instanced, place } from "./plates";
+import { AssembledModel, LayerModel, RowModel, ShelfModel } from "./scenes";
+import type { CaseScene, Ground, SceneSpec } from "./store";
 
 export type Frame = {
   /** Seconds, frozen at a composed moment when motion is reduced. */
@@ -35,6 +36,8 @@ export type Frame = {
   px: number;
   /** Pixels from the top of the slot that text needs on tall screens. */
   clear: number;
+  /** Where text begins again below the object, in the same pixels. The bottom of the slot when there is none. */
+  end: number;
 };
 
 export interface Model {
@@ -70,74 +73,6 @@ export class Intro {
   }
 }
 
-class MarkModel implements Model {
-  group = new Group();
-  fit = 2.9;
-  private mark: Mark;
-  private intro = new Intro();
-  constructor(
-    g: MarkGeometry,
-    private calm: boolean,
-  ) {
-    this.mark = new Mark(g, false);
-    this.group.add(this.mark.group);
-  }
-  update(f: Frame) {
-    const i = this.intro.step(f.dt, f.still || this.calm);
-    this.mark.assemble(i * 0.3, i * 0.8);
-    this.mark.tone(f.dark);
-    const sway = f.still || this.calm ? 0 : Math.sin(f.t * 0.4) * 0.38;
-    this.group.rotation.set(0.1 + f.pitch + f.pointer.y * 0.05, -0.52 + sway + f.yaw + f.pointer.x * 0.1 - i * 0.7, 0);
-    return !(f.still || this.calm);
-  }
-  dispose() {
-    this.mark.dispose();
-  }
-}
-
-class ExplodedModel implements Model {
-  group = new Group();
-  fit = 3.75;
-  private mark: Mark;
-  constructor(g: MarkGeometry) {
-    this.mark = new Mark(g);
-    this.mark.shadow.visible = false;
-    this.group.add(this.mark.group);
-  }
-  update(f: Frame) {
-    const breathe = f.still ? 0.5 : 0.5 + 0.5 * Math.sin(f.t * 0.35);
-    this.mark.assemble(0.24 + breathe * 0.09);
-    this.mark.tone(f.dark);
-    this.mark.plates.forEach((p) => p.update(f.t + p.index * 2));
-    this.group.rotation.set(0.2 + f.pitch + f.pointer.y * 0.04, -0.92 + f.yaw + f.pointer.x * 0.08, 0);
-    return !f.still;
-  }
-  dispose() {
-    this.mark.dispose();
-  }
-}
-
-class PlateModel implements Model {
-  group = new Group();
-  fit = 2.7;
-  private plate: Plate;
-  constructor(g: MarkGeometry, index: number) {
-    this.plate = new Plate(g, index);
-    this.plate.group.position.z = -0.07;
-    this.group.add(this.plate.group);
-  }
-  update(f: Frame) {
-    this.plate.materials.set(f.dark);
-    this.plate.update(f.t);
-    const sway = f.still ? 0 : Math.sin(f.t * 0.3 + this.plate.index) * 0.1;
-    this.group.rotation.set(0.24 + f.pitch, -0.5 + sway + f.yaw, 0.02);
-    return !f.still;
-  }
-  dispose() {
-    this.plate.dispose();
-  }
-}
-
 /* ------------------------------------------- slabs: case studies and offices */
 
 type Item = {
@@ -154,7 +89,7 @@ type Layout = { box?: Item[]; round?: Item[]; tall?: number };
 
 const alu = palette.aluminum;
 const org = palette.orange;
-const slate = palette.slate;
+const slate = new Color("#7d90a4");
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 const wave = (t: number) => 0.5 + 0.5 * Math.sin(t);
 
@@ -438,20 +373,27 @@ function fill(mesh: InstancedMesh, items: Item[], t: number) {
 abstract class SlabModel implements Model {
   group = new Group();
   fit = 2.75;
-  protected materials = new MaterialSet();
+  protected materials = new GlassSet(0.12);
   protected base = slab(this.materials);
+  protected body = new Group();
+  protected backdrop = new Backdrop();
   constructor() {
-    this.group.add(this.base);
+    this.body.add(this.base);
+    this.group.add(this.backdrop, this.body);
   }
   protected pose(f: Frame, tilt = -0.78, yaw = 0.42) {
     this.materials.set(f.dark);
+    // A tray of dark metal in both themes, so the parts on it stand out.
+    this.materials.floor.color.set("#26333f");
     ((this.base.getObjectByName("shadow") as Mesh).material as { opacity: number }).opacity = 0.34 + f.dark * 0.3;
-    this.group.rotation.set(tilt + f.pointer.y * 0.03, 0, 0);
+    this.body.rotation.set(tilt + f.pointer.y * 0.03, 0, 0);
     this.base.rotation.z = yaw + f.pointer.x * 0.04;
   }
   abstract update(f: Frame): boolean;
   dispose() {
     this.materials.dispose();
+    this.backdrop.geometry.dispose();
+    this.backdrop.material.dispose();
     this.base.traverse((o) => {
       if (o instanceof Mesh && !Object.values(shapes).includes(o.geometry)) o.geometry.dispose();
     });
@@ -460,7 +402,11 @@ abstract class SlabModel implements Model {
 
 class CaseModel extends SlabModel {
   private parts: [InstancedMesh, Item[]][] = [];
-  constructor(name: CaseScene) {
+  constructor(
+    name: CaseScene,
+    private side = false,
+    private ground: Ground = "surface",
+  ) {
     super();
     const l = layouts[name]();
     this.fit = 3.15 + (l.tall ?? 0) * 0.4;
@@ -477,7 +423,12 @@ class CaseModel extends SlabModel {
   update(f: Frame) {
     this.pose(f);
     this.parts.forEach(([mesh, items]) => fill(mesh, items, f.t));
-    return !f.still;
+    // Beside the text on wide slots, below it on tall ones.
+    const wide = this.side && f.aspect > 1.3;
+    const tall = this.side && f.aspect < 0.8;
+    this.body.position.set(wide ? f.width * 0.2 : 0, tall ? f.height * (0.5 - f.clear / f.px) - 1.1 : 0, 0);
+    const glow = this.backdrop.update(f, wide ? 0.7 : 0.5, tall ? 0.3 : 0.52, wide ? 0.7 : 0.6, this.ground);
+    return !f.still || glow;
   }
 }
 
@@ -501,7 +452,7 @@ export class OfficesModel extends SlabModel {
       new CylinderGeometry(0.42, 0.5, 1, 10).rotateX(Math.PI / 2),
       this.materials.detail,
       pts.length,
-      () => slate,
+      () => alu,
     );
     pts.forEach(([x, y], i) => place(this.dots, i, x, y, FLOOR + 0.004, 0.04, 0.04, 0.045));
     this.posts = instanced(shapes.cylinder, this.materials.right, pos.length);
@@ -512,9 +463,16 @@ export class OfficesModel extends SlabModel {
     this.markers = pos.map((p) => ({ ...p, z: FLOOR + 0.46 }));
     this.base.add(this.dots, this.posts, ring);
   }
+  /** World position of an office marker. */
+  marker(m: { x: number; y: number; z: number }, out: Vector3) {
+    return this.base.localToWorld(out.set(m.x, m.y, m.z));
+  }
   update(f: Frame) {
     this.pose(f, -0.72, 0.1);
-    return false;
+    const wide = f.aspect > 1;
+    this.body.scale.setScalar(wide ? 1.16 : 0.94);
+    this.body.position.set(wide ? f.width * 0.295 : 0, wide ? -0.02 : f.height * (0.5 - f.clear / f.px) - 0.95, 0);
+    return this.backdrop.update(f, wide ? 0.76 : 0.5, wide ? 0.5 : 0.3, 0.7);
   }
 }
 
@@ -524,14 +482,16 @@ export function createModel(spec: SceneSpec, mark: MarkGeometry): Model {
       return new HeroModel(mark);
     case "services":
       return new ServicesModel(mark, spec.compact);
-    case "mark":
-      return new MarkModel(mark, spec.calm ?? false);
-    case "exploded":
-      return new ExplodedModel(mark);
-    case "plate":
-      return new PlateModel(mark, spec.index);
+    case "shelf":
+      return new ShelfModel(mark);
+    case "layer":
+      return new LayerModel(mark, spec.index);
+    case "row":
+      return new RowModel(mark);
+    case "assembled":
+      return new AssembledModel(mark, spec.side, spec.ground);
     case "case":
-      return new CaseModel(spec.name);
+      return new CaseModel(spec.name, spec.side, spec.ground);
     case "offices":
       return new OfficesModel();
   }

@@ -25,7 +25,7 @@ for (const theme of ["light", "dark"] as const)
 test("form errors pass in both themes", async ({ page }) => {
   for (const theme of ["light", "dark"] as const) {
     await setTheme(page, theme);
-    await page.goto("/contact");
+    await page.goto("/contact/");
     await page.getByRole("button", { name: "Send message" }).click();
     await expect(page.getByText("Enter your name.")).toBeVisible();
     const { violations } = await new AxeBuilder({ page }).analyze();

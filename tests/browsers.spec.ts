@@ -10,7 +10,9 @@ for (const route of routes)
     await page.goto(route);
     for (const width of isMobile ? [0] : [360, 390, 768, 1024, 1440, 1920]) {
       if (width) await page.setViewportSize({ width, height: 900 });
-      const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      const over = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
       expect(over, `at ${width}`).toBeLessThanOrEqual(0);
     }
     expect(errors).toEqual([]);
@@ -32,7 +34,7 @@ test("theme: dark for every new visitor, remembers a choice, never flashes", asy
   expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
   await button.click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await page.goto("/about");
+  await page.goto("/about/");
   expect(await early()).toBe("light");
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#F3F5F6");
   await page.getByRole("button", { name: "Switch to dark theme" }).click();
@@ -50,7 +52,7 @@ test("mobile menu opens, closes and navigates", async ({ page }) => {
   await expect(menu).toBeHidden();
   await page.getByRole("button", { name: "Menu" }).click();
   await menu.getByRole("link", { name: "Process" }).click();
-  await expect(page).toHaveURL(/\/process$/);
+  await expect(page).toHaveURL(/\/process\/$/);
   await expect(menu).toBeHidden();
 });
 
@@ -58,7 +60,7 @@ test("services panel works by keyboard, mouse and touch", async ({ page, isMobil
   test.skip(isMobile, "small screens use the full-screen menu");
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/about");
+  await page.goto("/about/");
   const button = page.getByRole("button", { name: "Services" });
   const link = page.locator("#services-menu").getByRole("link", { name: /^Cloud & DevOps/ });
   await expect(link).toBeHidden();
@@ -77,25 +79,26 @@ test("services panel works by keyboard, mouse and touch", async ({ page, isMobil
   await page.mouse.move(720, 880);
   await expect(link).toBeHidden();
   // A tap opens it and a second tap closes it.
-  const tap = () => button.evaluate((el) => {
-    el.dispatchEvent(new PointerEvent("pointerenter", { pointerType: "touch" }));
-    el.dispatchEvent(new PointerEvent("click", { pointerType: "touch", detail: 1, bubbles: true }));
-  });
+  const tap = () =>
+    button.evaluate((el) => {
+      el.dispatchEvent(new PointerEvent("pointerenter", { pointerType: "touch" }));
+      el.dispatchEvent(new PointerEvent("click", { pointerType: "touch", detail: 1, bubbles: true }));
+    });
   await tap();
   await expect(link).toBeVisible();
   await tap();
   await expect(link).toBeHidden();
   await button.hover();
   await link.click();
-  await expect(page).toHaveURL(/\/services\/cloud-devops$/);
+  await expect(page).toHaveURL(/\/services\/cloud-devops\/$/);
   await expect(link).toBeHidden();
 });
 
 test("the 3D decision settles: a live scene, or stills in its place", async ({ page }) => {
-  await page.goto("/services/data-ai");
+  await page.goto("/services/data-ai/");
   await expect(page.locator("html")).toHaveAttribute("data-gl", /on|off/, { timeout: 20_000 });
   if ((await page.locator("html").getAttribute("data-gl")) === "off")
-    await expect(page.locator("header .still-light").first()).toBeVisible();
+    await expect(page.locator(".stage .still-dark").first()).toBeVisible();
   else await expect(page.locator("[data-scene-canvas] canvas")).toBeAttached();
 });
 

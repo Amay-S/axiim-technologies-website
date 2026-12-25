@@ -8,7 +8,7 @@ import { pageMetadata } from "@/lib/metadata";
 
 export const metadata: Metadata = pageMetadata({
   title: "Contact",
-  description: "Tell Axiim Technologies what you are building. A person on our team replies within 1 business day.",
+  description: "Tell Axiim Technologies what you are building. We reply within 1 business day.",
   path: "/contact",
   image: "contact",
 });
@@ -16,69 +16,59 @@ export const metadata: Metadata = pageMetadata({
 export default function ContactPage() {
   return (
     <>
-      <div className="wrap grid gap-x-8 gap-y-16 pt-[clamp(3rem,2rem+3vw,5rem)] pb-[clamp(5rem,3.5rem+5vw,8rem)] lg:grid-cols-12">
-        <div className="lg:col-span-7">
-          <h1 className="type-title">Tell us what you’re building.</h1>
-          <p className="type-lead mt-6 max-w-[48ch] text-muted">
+      <div className="split">
+        <section className="split-side">
+          <div className="absolute inset-0">
+            <SceneSlot scene={{ kind: "assembled", side: "center" }} still="contact" cover className="size-full" />
+          </div>
+          <div data-clear className="relative z-2">
+            <h1 className="type-display max-w-[9ch]">Tell us what you’re building.</h1>
+          </div>
+          <dl data-end className="split-details">
+            <div>
+              <dt>Email</dt>
+              <dd>
+                <a href={`mailto:${site.email}`}>{site.email}</a>
+              </dd>
+            </div>
+            <div>
+              <dt>Phone</dt>
+              <dd>
+                <a href={site.phone.href}>{site.phone.label}</a>
+              </dd>
+            </div>
+            <div>
+              <dt>Hours</dt>
+              <dd>{site.hours}</dd>
+            </div>
+            <div>
+              <dt>Offices</dt>
+              <dd>{site.offices.map((o) => o.city).join(", ")}</dd>
+            </div>
+          </dl>
+        </section>
+        <section aria-labelledby="form-title" className="split-form">
+          <h2 id="form-title" className="type-section">
+            Send a message
+          </h2>
+          <p className="mt-3 max-w-[48ch] text-muted">
             A few lines is plenty. Tell us where you are in the journey and what you need next.
           </p>
           <ContactForm services={services.map(({ slug, title }) => ({ slug, title }))} />
-        </div>
-        <aside aria-label="Contact details" className="lg:col-span-4 lg:col-start-9">
-          <SceneSlot
-            scene={{ kind: "mark", calm: true }}
-            still="mark"
-            className="mb-6 -ml-4 hidden aspect-square w-44 lg:block"
-          />
-          <dl>
-            <div className="border-t border-line py-5">
-              <dt className="font-bold">Email</dt>
-              <dd>
-                <a href={`mailto:${site.email}`} className="text-link inline-flex min-h-11 items-center">
-                  {site.email}
-                </a>
-              </dd>
-            </div>
-            <div className="border-t border-line py-5">
-              <dt className="font-bold">Phone</dt>
-              <dd>
-                <a href={site.phone.href} className="text-link inline-flex min-h-11 items-center">
-                  {site.phone.label}
-                </a>
-              </dd>
-            </div>
-            <div className="border-t border-line py-5">
-              <dt className="font-bold">Hours</dt>
-              <dd className="mt-1 text-muted">
-                {site.hours}.<br />
-                {site.reply}.
-              </dd>
-            </div>
-            <div className="border-t border-line py-5">
-              <dt className="font-bold">Offices</dt>
-              <dd className="mt-1 text-muted">
-                {site.offices.map((o) => (
-                  <span key={o.city} className="block">
-                    {o.city}, {o.region}
-                  </span>
-                ))}
-              </dd>
-            </div>
-          </dl>
-        </aside>
+        </section>
       </div>
-      <section className="border-t border-line bg-surface">
-        <div className="wrap section grid gap-x-8 gap-y-10 lg:grid-cols-12">
-          <h2 className="type-section lg:col-span-4">What happens after you write</h2>
-          <ol className="grid gap-x-8 gap-y-8 sm:grid-cols-3 lg:col-span-8">
-            {afterYouWrite.map((s) => (
-              <li key={s.title} className="border-t-2 border-text pt-4">
-                <h3 className="type-item">{s.title}</h3>
-                <p className="mt-2 text-muted">{s.body}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
+      <section aria-labelledby="after-title" className="contrast">
+        <h2 id="after-title" className="type-section reveal wrap pt-[clamp(2.5rem,2rem+2vw,4rem)]">
+          What happens after you write
+        </h2>
+        <ol className="steps">
+          {afterYouWrite.map((s) => (
+            <li key={s.title}>
+              <h3 className="type-section">{s.title}</h3>
+              <p className="mt-3 max-w-[36ch] text-muted">{s.body}</p>
+            </li>
+          ))}
+        </ol>
       </section>
     </>
   );

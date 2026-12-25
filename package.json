@@ -7,11 +7,12 @@
   },
   "scripts": {
     "dev": "next dev -p 4310",
-    "build": "next build",
-    "start": "next start -p 4310",
+    "build": "next build && node scripts/check-output.mjs",
+    "preview": "node scripts/serve.mjs",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "playwright test",
+    "test": "npm run test:php && playwright test",
+    "test:php": "node --test tests/contact-php.mjs",
     "stills": "node scripts/render-stills.mjs",
     "check": "npm run lint && npm run typecheck && npm run build && npm run test"
   },
@@ -23,7 +24,6 @@
     "react": "19.3",
     "react-dom": "19.3",
     "react-hook-form": "^7.94.0",
-    "resend": "^6.51.2",
     "three": "^0.188.0",
     "zod": "^4.6.7"
   },

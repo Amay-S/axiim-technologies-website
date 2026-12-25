@@ -1,13 +1,11 @@
 export const site = {
   name: "Axiim Technologies",
   founded: 2018,
-  url: process.env.NEXT_PUBLIC_SITE_URL || "https://axiimtechnologies.com",
+  url: "https://axiimtechnologies.com",
   tagline: "Engineering partners for digital products",
   headline: "Software that ships and stays dependable.",
   subline:
     "From first prototype to production at scale, Axiim helps you design, build, and operate digital products with senior engineering craft.",
-  /** Shown only when at least one case study is approved (see content/case-studies.ts). */
-  trustLine: "Trusted across retail, health, energy, and fintech since 2018.",
   whatWeDo:
     "Senior engineering partners across product, platform, design, and data, aligned to outcomes, not billable noise.",
   mission:
@@ -32,7 +30,6 @@ export const site = {
 
 export const nav = [
   { label: "Services", href: "/services" },
-  { label: "Clients", href: "/clients" },
   { label: "Process", href: "/process" },
   { label: "About", href: "/about" },
 ] as const;

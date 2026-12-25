@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { caseStudies, hasApprovedWork, industries } from "@content/case-studies";
+import { caseStudies, hasApprovedWork, trustLine } from "@content/case-studies";
+import { engagements, stages } from "@content/process";
 import { principles, site } from "@content/site";
 import { services } from "@content/services";
 import { HeroStage } from "@/components/HeroStage";
 import { ServicesShowcase } from "@/components/ServicesShowcase";
-import { UnapprovedTag } from "@/components/CaseCard";
-import { Arrow, ButtonLink } from "@/components/ui";
+import { CasePanels } from "@/components/CasePanels";
+import { Arrow, ButtonLink, CtaLinks, EngagementShape } from "@/components/ui";
 import { SceneSlot } from "@/three/SceneSlot";
 import { pageMetadata } from "@/lib/metadata";
 
@@ -44,23 +45,6 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="trust" className="wrap grid gap-x-8 pt-12 pb-[clamp(5rem,3rem+7vw,10rem)] lg:grid-cols-12">
-        <div className="relative z-2 lg:col-span-7">
-          <h2 className="type-section">
-            {hasApprovedWork ? site.trustLine : `Engineering digital products since ${site.founded}.`}
-          </h2>
-          <p className="type-lead measure mt-6 text-muted">{site.whatWeDo}</p>
-          <h3 className="type-item mt-12">Industries we serve</h3>
-          <ul className="mt-4 grid sm:grid-cols-2 sm:gap-x-8">
-            {industries.map((i) => (
-              <li key={i.name} className="type-sub border-t border-line py-4">
-                {i.name}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
       <ServicesShowcase
         title="Six services, one team."
         items={services.map(({ slug, title, summary, deliverables }) => ({
@@ -71,158 +55,94 @@ export default function Home() {
         }))}
       />
 
-      <section id="work" className="relative z-2 border-y border-line bg-surface">
-        <div className="wrap section">{hasApprovedWork ? <Work /> : <Industries />}</div>
-      </section>
-
-      <section
-        id="principles"
-        className="wrap grid gap-x-8 pt-[clamp(5rem,3.5rem+6vw,9.5rem)] pb-[clamp(3rem,2rem+5vw,8rem)] lg:grid-cols-12"
-      >
-        <h2 className="type-section relative z-2 lg:col-span-6">How we work</h2>
-        <div className="lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1">
-          <div>
-            <SceneSlot
-              scene={{ kind: "plate", index: 0 }}
-              still="plate-product-engineering"
-              className="mt-6 aspect-square w-full max-w-72 lg:max-w-none"
-            />
-          </div>
-        </div>
-        <div className="relative z-2 mt-6 lg:col-span-6 lg:row-start-2 lg:mt-10">
-          <ul>
-            {principles.map((p) => (
-              <li
-                key={p.title}
-                className="border-t border-line py-9 lg:flex lg:min-h-[44vh] lg:flex-col lg:justify-center"
-              >
-                <h3 className="type-section">{p.title}</h3>
-                <p className="type-lead mt-4 max-w-[44ch] text-muted">{p.body}</p>
-              </li>
-            ))}
-          </ul>
-          <p className="border-t border-line pt-8">
-            <Link href="/process" className="group inline-flex min-h-11 items-center gap-2 font-medium text-link">
-              See how an engagement runs <Arrow />
-            </Link>
+      <section id="engage" aria-labelledby="engage-title" className="surface-band">
+        <div className="wrap flex max-w-none flex-wrap items-end justify-between gap-x-10 gap-y-4 pt-[clamp(3rem,2rem+3vw,5rem)] pb-[clamp(2rem,1.5rem+2vw,3.5rem)]">
+          <h2 id="engage-title" className="type-display reveal">
+            Four ways to work with us.
+          </h2>
+          <p className="type-lead max-w-[34ch] text-muted">
+            Each drawing shows how much of the work, from discovery to operation, we take on.
           </p>
         </div>
-      </section>
-
-      <section id="closing" className="contrast">
-        <div className="wrap grid items-center gap-x-8 gap-y-10 py-[clamp(5rem,4rem+6vw,9rem)] lg:grid-cols-12">
-          <div className="relative z-2 lg:col-span-7">
-            <h2 className="type-title max-w-[12ch]">{site.closing.title}</h2>
-            <p className="type-lead mt-6 max-w-[44ch] text-muted">{site.closing.body}</p>
-            <div className="mt-9 flex flex-wrap items-center gap-x-7 gap-y-4">
-              <ButtonLink href="/contact" arrow>
-                Talk to us
-              </ButtonLink>
-              <a href={`mailto:${site.email}`} className="text-link inline-flex min-h-11 items-center">
-                {site.email}
-              </a>
-            </div>
-          </div>
-          <div className="lg:col-span-5">
-            <SceneSlot
-              scene={{ kind: "mark" }}
-              still="mark"
-              onDark
-              className="mx-auto aspect-square w-full max-w-sm lg:max-w-none"
-            />
-          </div>
-        </div>
-      </section>
-    </>
-  );
-}
-
-/* eslint-disable @next/next/no-img-element -- pre-rendered stills, already sized and compressed */
-function CaseStill({ name }: { name: string }) {
-  return (
-    <>
-      <img
-        src={`/stills/case-${name}-light.webp`}
-        alt=""
-        width={800}
-        height={600}
-        loading="lazy"
-        className="only-light w-full"
-      />
-      <img
-        src={`/stills/case-${name}-dark.webp`}
-        alt=""
-        width={800}
-        height={600}
-        loading="lazy"
-        className="only-dark w-full"
-      />
-    </>
-  );
-}
-
-function Industries() {
-  return (
-    <>
-      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
-        <h2 className="type-section max-w-[18ch]">Built around how your industry works.</h2>
-        <Link href="/clients" className="group inline-flex min-h-11 items-center gap-2 font-medium text-link">
-          Industries we serve <Arrow />
-        </Link>
-      </div>
-      <ul className="mt-14 grid gap-x-10 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
-        {industries.map((i) => (
-          <li key={i.name}>
-            <CaseStill name={i.illustration} />
-            <h3 className="type-sub mt-4">{i.name}</h3>
-            <p className="mt-1.5 max-w-[36ch] text-muted">{i.focus}</p>
-          </li>
-        ))}
-      </ul>
-    </>
-  );
-}
-
-function Work() {
-  const [first, ...rest] = caseStudies;
-  if (!first) return null;
-  return (
-    <>
-      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
-        <h2 className="type-section max-w-[18ch]">Selected client work</h2>
-        <Link href="/clients" className="group inline-flex min-h-11 items-center gap-2 font-medium text-link">
-          All client work <Arrow />
-        </Link>
-      </div>
-      <article className="relative mt-14 grid items-center gap-x-10 gap-y-6 lg:grid-cols-12">
-        <div className="lg:col-span-6">
-          <CaseStill name={first.illustration} />
-        </div>
-        <div className="lg:col-span-6">
-          {!first.approved && <UnapprovedTag />}
-          <p className="mt-2 text-muted">{first.industry}</p>
-          <h3 className="type-section mt-1">
-            <Link href={`/clients/${first.slug}`} className="after:absolute after:inset-0">
-              {first.client}
-            </Link>
-          </h3>
-          <p className="measure mt-4 text-muted">{first.work}</p>
-          <p className="type-sub mt-6">{first.result}</p>
-        </div>
-      </article>
-      <ul className="mt-14 grid gap-x-10 sm:grid-cols-2">
-        {rest.slice(0, 4).map((c) => (
-          <li key={c.slug} className="relative border-t border-line py-7">
-            {!c.approved && <UnapprovedTag />}
-            <h3 className="type-sub mt-2">
-              <Link href={`/clients/${c.slug}`} className="after:absolute after:inset-0">
-                {c.client}
+        <ul className="panels">
+          {engagements.map((e) => (
+            <li key={e.title}>
+              <Link href={`/services/${e.service}`} className="panel">
+                <EngagementShape shape={e.shape} />
+                <h3 className="type-section">{e.title}</h3>
+                <p>{e.body}</p>
+                <p className="panel-fit">
+                  <strong>Good fit when</strong> {e.fit.charAt(0).toLowerCase() + e.fit.slice(1)}
+                </p>
+                <Arrow className="panel-arrow" />
               </Link>
-            </h3>
-            <p className="mt-1 text-muted">{c.result}</p>
-          </li>
-        ))}
-      </ul>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {hasApprovedWork && <Work />}
+
+      <section id="deliver" aria-labelledby="deliver-title" className="overflow-clip">
+        <div className="wrap pt-[clamp(3.5rem,2.5rem+4vw,6.5rem)]">
+          <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
+            <h2 id="deliver-title" className="type-display reveal max-w-[13ch]">
+              From first question to steady running.
+            </h2>
+            <Link href="/process" className="text-cue">
+              How an engagement runs <Arrow />
+            </Link>
+          </div>
+        </div>
+        <ol className="timeline">
+          {stages.map((s) => (
+            <li key={s.title}>
+              <h3 className="type-section">{s.title}</h3>
+              <p className="mt-3 text-muted">{s.body}</p>
+              <p className="mt-4 font-medium">{s.youGet}</p>
+            </li>
+          ))}
+        </ol>
+        <ul className="principles">
+          {principles.map((p) => (
+            <li key={p.title}>
+              <h3 className="type-sub">{p.title}</h3>
+              <p className="mt-2 text-muted">{p.body}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section id="closing" className="on-orange finale">
+        <div className="absolute inset-0">
+          <SceneSlot
+            scene={{ kind: "assembled", side: "right", ground: "orange" }}
+            still="finale"
+            cover
+            className="size-full"
+          />
+        </div>
+        <div data-clear className="wrap relative z-2">
+          <h2 className="type-hero max-w-[7em]">{site.closing.title}</h2>
+          <p className="type-lead mt-7 max-w-[34ch]">{site.closing.body}</p>
+          <CtaLinks />
+        </div>
+      </section>
     </>
+  );
+}
+
+/** Approved case studies as edge-to-edge panels. Not rendered at all while none are approved. */
+function Work() {
+  return (
+    <section id="work" aria-labelledby="work-title">
+      <div className="wrap flex max-w-none flex-wrap items-end justify-between gap-x-10 gap-y-4 py-[clamp(2.5rem,2rem+2.5vw,4.5rem)]">
+        <h2 id="work-title" className="type-display reveal">
+          Client work
+        </h2>
+        <p className="type-lead max-w-[34ch] text-muted">{trustLine}</p>
+      </div>
+      <CasePanels items={caseStudies.slice(0, 3)} />
+    </section>
   );
 }

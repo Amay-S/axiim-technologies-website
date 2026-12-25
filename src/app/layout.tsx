@@ -4,6 +4,7 @@ import { services } from "@content/services";
 import { site } from "@content/site";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
+import { RouteSweep } from "@/components/RouteSweep";
 import { JsonLd } from "@/components/ui";
 import { themeScript } from "@/lib/theme";
 import { SceneRoot } from "@/three/SceneRoot";
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
         </main>
         <Footer />
+        <RouteSweep />
         <SceneRoot />
         <JsonLd
           data={{
