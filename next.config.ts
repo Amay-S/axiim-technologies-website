@@ -22,6 +22,7 @@ const nextConfig: NextConfig = {
   // `page.dev.tsx` files (the /lab route) are only routes in development.
   pageExtensions: isDev ? ["dev.tsx", "tsx", "ts"] : ["tsx", "ts"],
   turbopack: { root: __dirname },
+  agentRules: false,
   poweredByHeader: false,
   devIndicators: false,
   experimental: { agentUpgrade: false },

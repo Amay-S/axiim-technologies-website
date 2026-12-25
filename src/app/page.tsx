@@ -68,7 +68,7 @@ export default function Home() {
                   Six services, one engineering team.
                 </h2>
               </div>
-              <ul className="relative z-2 max-lg:col-span-full lg:col-span-5 lg:max-w-none" data-services>
+              <ul className="services-list relative z-2 col-span-full" data-services>
                 {services.map((s, i) => (
                   <li
                     key={s.slug}
@@ -221,7 +221,7 @@ function Work() {
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
-        <h2 className="type-section max-w-[18ch]">Work that held up after launch.</h2>
+        <h2 className="type-section max-w-[18ch]">Selected client work</h2>
         <Link href="/clients" className="group inline-flex min-h-11 items-center gap-2 font-medium text-link">
           All client work <Arrow />
         </Link>

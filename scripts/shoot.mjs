@@ -6,7 +6,7 @@ import { chromium } from "@playwright/test";
 const args = process.argv.slice(2);
 const opt = (n, d) => (args.includes(`--${n}`) ? args.splice(args.indexOf(`--${n}`), 2)[1] : d);
 const flag = (n) => args.includes(`--${n}`) && !!args.splice(args.indexOf(`--${n}`), 1);
-const base = opt("base", "http://localhost:3000");
+const base = opt("base", "http://localhost:4310");
 const widths = opt("w", "1440,390").split(",").map(Number);
 const themes = opt("theme", "light,dark").split(",");
 const wait = Number(opt("wait", 400));

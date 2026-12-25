@@ -370,6 +370,9 @@
       justify-content: center;
       padding-block: calc(var(--header) + 1rem) 2rem;
     }
+    & .services-list {
+      grid-column: span 5 / span 5;
+    }
     & .service-row {
       display: block;
       border: 0;
