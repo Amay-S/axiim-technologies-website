@@ -186,7 +186,7 @@ export class AssembledModel extends Scene {
     const top = f.height * (0.5 - (f.clear + 20) / f.px);
     const center = this.side === "center";
     const between = ((f.end - f.clear - 24) / f.px) * f.height;
-    const scale = center ? Math.min(0.9, between / 2.3) : wide ? (dir < 0 ? 1.04 : 1.1) : Math.min(0.9, room / 1.8);
+    const scale = center ? Math.min(0.9, between / 2.75) : wide ? (dir < 0 ? 1.04 : 1.1) : Math.min(0.9, room / 1.8);
     this.body.scale.setScalar(scale);
     this.body.position.set(
       center ? 0.04 : wide ? dir * f.width * (dir < 0 ? 0.31 : 0.27) : 0.05,
