@@ -1,0 +1,413 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------ tokens */
+
+@theme {
+  --color-*: initial;
+  --breakpoint-xs: 30rem;
+  --radius-*: initial;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* Components use these roles only, never raw hex values. */
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-field: var(--field);
+  --color-link: var(--link);
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-on-action: var(--on-action);
+  --color-danger: var(--danger);
+  --font-display: var(--font-red-hat-display), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-red-hat-text), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-red-hat-mono), ui-monospace, monospace;
+}
+
+:root {
+  color-scheme: light;
+  --background: #f3f5f6;
+  --surface: #ffffff;
+  --text: #0f1c2b;
+  --muted: #46566a;
+  --line: #d5dbe1;
+  --field: #7a8896;
+  --link: #b84500;
+  --action: #e85d04;
+  --action-hover: #f47a2a;
+  --on-action: #0f1c2b;
+  --danger: #a8231b;
+  --header: 4.5rem;
+}
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* The inline script in the layout always sets data-theme. The media query covers
+   visitors without JavaScript. Keep the two blocks identical. */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0f1c2b;
+  --surface: #182838;
+  --text: #f3f5f6;
+  --muted: #b4c0cc;
+  --line: #2a3b4d;
+  --field: #71859a;
+  --link: #ff8a3d;
+  --danger: #ff9d92;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --background: #0f1c2b;
+    --surface: #182838;
+    --text: #f3f5f6;
+    --muted: #b4c0cc;
+    --line: #2a3b4d;
+    --field: #71859a;
+    --link: #ff8a3d;
+    --danger: #ff9d92;
+  }
+}
+
+/* Contrast section: ink in light mode, the raised surface in dark mode. */
+.contrast {
+  color-scheme: dark;
+  --background: #0f1c2b;
+  --surface: #182838;
+  --text: #f3f5f6;
+  --muted: #b4c0cc;
+  --line: #34475a;
+  --field: #71859a;
+  --link: #ff8a3d;
+  --danger: #ff9d92;
+  background: var(--background);
+  color: var(--text);
+}
+[data-theme="dark"] .contrast {
+  --background: #182838;
+  --surface: #213447;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .contrast {
+    --background: #182838;
+    --surface: #213447;
+  }
+}
+
+.only-dark,
+[data-theme="dark"] .only-light {
+  display: none;
+}
+[data-theme="dark"] .only-dark {
+  display: block;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .only-light {
+    display: none;
+  }
+  :root:not([data-theme]) .only-dark {
+    display: block;
+  }
+}
+
+/* -------------------------------------------------------------------- base */
+
+@layer base {
+  html {
+    scroll-padding-top: calc(var(--header) + 1rem);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--background);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: clamp(1.0625rem, 1.03rem + 0.15vw, 1.125rem);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 3px solid var(--link);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+  ::selection {
+    background: var(--action);
+    color: var(--on-action);
+  }
+  button,
+  select,
+  summary {
+    cursor: pointer;
+  }
+}
+
+/* --------------------------------------------------------------- utilities */
+
+@utility wrap {
+  width: 100%;
+  max-width: calc(82.5rem + 2 * clamp(1.25rem, 5vw, 4rem));
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 5vw, 4rem);
+}
+@utility section {
+  padding-block: clamp(5rem, 3.5rem + 6vw, 9.5rem);
+}
+@utility type-hero {
+  font-family: var(--font-display);
+  font-size: clamp(2.75rem, 1.65rem + 4.7vw, 5.5rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+@utility type-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 1.7rem + 3.4vw, 4.5rem);
+  font-weight: 800;
+  line-height: 1.03;
+  letter-spacing: -0.03em;
+}
+@utility type-section {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 1.55rem + 1.95vw, 3.25rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+}
+@utility type-sub {
+  font-family: var(--font-display);
+  font-size: clamp(1.375rem, 1.27rem + 0.45vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.015em;
+}
+@utility type-item {
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.005em;
+}
+@utility type-lead {
+  font-size: clamp(1.1875rem, 1.1rem + 0.4vw, 1.4375rem);
+  line-height: 1.5;
+}
+@utility measure {
+  max-width: 62ch;
+}
+
+/* -------------------------------------------------------------- components */
+
+@layer components {
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    min-height: 3.25rem;
+    padding: 0.75rem 1.5rem;
+    border-radius: 3px;
+    border: 1px solid transparent;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.0625rem;
+    line-height: 1.2;
+    transition:
+      background-color 180ms,
+      border-color 180ms,
+      color 180ms;
+  }
+  .button-primary {
+    background: var(--action);
+    color: var(--on-action);
+  }
+  .button-primary:hover {
+    background: var(--action-hover);
+  }
+  .button-secondary {
+    border-color: var(--field);
+    color: var(--text);
+  }
+  .button-secondary:hover {
+    border-color: var(--text);
+    background: color-mix(in srgb, var(--text) 6%, transparent);
+  }
+  .button-small {
+    min-height: 2.75rem;
+    padding: 0.5rem 1.125rem;
+    font-size: 1rem;
+  }
+  .arrow {
+    transition: transform 200ms var(--ease-out);
+  }
+  :is(a, button):hover > .arrow,
+  .group:hover .arrow {
+    transform: translateX(4px);
+  }
+  .text-link {
+    color: var(--link);
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+  }
+  .text-link:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  .faq summary {
+    list-style: none;
+  }
+  .faq summary::-webkit-details-marker {
+    display: none;
+  }
+  .faq .faq-sign {
+    transition: transform 200ms var(--ease-out);
+  }
+  .faq[open] .faq-sign {
+    transform: rotate(45deg);
+  }
+
+  .field-control {
+    width: 100%;
+    min-height: 3.25rem;
+    padding: 0.75rem 0.9375rem;
+    border: 1px solid var(--field);
+    border-radius: 3px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    transition: border-color 150ms;
+  }
+  .field-control:hover {
+    border-color: var(--text);
+  }
+  .field-control:focus-visible {
+    outline-offset: 0;
+  }
+  .field-control[aria-invalid="true"] {
+    border-color: var(--danger);
+    box-shadow: inset 0 0 0 1px var(--danger);
+  }
+}
+
+/* ------------------------------------------------------------------ header */
+
+.site-header {
+  transition: transform 220ms var(--ease-out);
+}
+.site-header[data-hidden="true"]:not(:focus-within) {
+  transform: translateY(-101%);
+}
+.menu::backdrop {
+  background: var(--background);
+}
+
+/* ------------------------------------------------------------- 3D surfaces */
+
+/* data-gl: absent while undecided, "on" once a scene has rendered, "off" when WebGL
+   is unavailable. Stills replace the live scenes only in the last case. */
+.still {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+[data-gl="off"] .still-light,
+[data-gl="off"][data-theme="dark"] .still-dark {
+  display: block;
+}
+[data-gl="off"][data-theme="dark"] .still-light {
+  display: none;
+}
+.contrast .still-light {
+  display: none !important;
+}
+[data-gl="off"] .contrast .still-dark {
+  display: block;
+}
+
+/* Services on the home page. The default is a normal list with a plate beside each
+   heading. With JavaScript, a large screen and motion allowed, it becomes the pinned
+   sequence. */
+.stage-only {
+  display: none;
+}
+@media (min-width: 64rem) and (min-height: 40rem) and (prefers-reduced-motion: no-preference) {
+  .js:not([data-gl="off"]) {
+    & .stage-only {
+      display: block;
+    }
+    & .slot-only {
+      display: none;
+    }
+    & .services-track {
+      height: 640vh;
+    }
+    & .services-pin {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding-block: calc(var(--header) + 1rem) 2rem;
+    }
+    & .service-row {
+      display: block;
+      border: 0;
+      padding-block: 0;
+    }
+    & .service-name {
+      color: var(--muted);
+      font-size: clamp(1.5rem, 3.6vh, 2.125rem);
+      transition: color 220ms;
+    }
+    & .service-row[data-active="true"] .service-name,
+    & .service-name:hover {
+      color: var(--text);
+    }
+    & .service-body {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition:
+        grid-template-rows 420ms var(--ease-out),
+        opacity 260ms;
+    }
+    & .service-body > div {
+      overflow: hidden;
+    }
+    & .service-row[data-active="true"] .service-body {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
