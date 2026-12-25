@@ -8,10 +8,12 @@ import {
   DirectionalLight,
   MathUtils,
   NeutralToneMapping,
+  type Object3D,
   PCFShadowMap,
   PerspectiveCamera,
   Scene,
   Vector3,
+  type WebGLRenderer,
 } from "three";
 import { loadMark, type MarkGeometry } from "./geometry";
 import { createModel, type Frame, OfficesModel } from "./models";
@@ -67,6 +69,28 @@ class View {
     this.key.intensity = MathUtils.lerp(1.15, 0.9, d);
     this.rim.intensity = d * 0.5;
     return d;
+  }
+  private state: "new" | "compiling" | "ready" = "new";
+
+  /** Compiles shaders in the background, so the first frame does not block the page. */
+  prepare(gl: WebGLRenderer) {
+    if (this.state !== "new") return this.state === "ready";
+    this.state = "compiling";
+    // Include parts that are hidden now but appear later in the sequence.
+    const hidden: Object3D[] = [];
+    this.scene.traverse((o) => {
+      if (!o.visible) {
+        hidden.push(o);
+        o.visible = true;
+      }
+    });
+    const done = () => {
+      this.state = "ready";
+      store.invalidate();
+    };
+    gl.compileAsync(this.scene, this.camera).then(done, done);
+    hidden.forEach((o) => (o.visible = false));
+    return false;
   }
   dispose() {
     this.key.shadow.map?.dispose();
@@ -244,18 +268,21 @@ function Renderer({ container, fixed }: { container: HTMLElement; fixed: boolean
   useFrame(({ size }, delta) => {
     gl.setScissorTest(false);
     gl.clear();
+    let drawn = false;
     if (queue.length && studios.light.environment) {
       gl.setScissorTest(true);
       gl.autoClear = false;
       for (const { view, x, y, w, h } of queue) {
+        view.key.castShadow = QUALITY[pace.current.level]!.shadows;
+        if (!view.prepare(gl)) continue;
+        drawn = true;
         gl.setViewport(x, size.height - y - h, w, h);
         gl.setScissor(x, size.height - y - h, w, h);
-        view.key.castShadow = QUALITY[pace.current.level]!.shadows;
         gl.render(view.scene, view.camera);
       }
       gl.autoClear = true;
       gl.setScissorTest(false);
-      if (!ready.current) {
+      if (drawn && !ready.current) {
         ready.current = true;
         document.documentElement.dataset.gl = "on";
       }

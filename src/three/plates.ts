@@ -266,24 +266,28 @@ export class Plate {
   right: Mesh;
   inner = new Group();
   materials = new MaterialSet();
-  private detail: Detail;
+  private detail?: Detail;
 
   constructor(
     mark: MarkGeometry,
     public index: number,
+    interior = true,
   ) {
     this.left = new Mesh(mark.plateLeft, this.materials.left);
     this.right = new Mesh(mark.plateRight, this.materials.right);
     const floor = new Mesh(mark.floor, this.materials.floor);
-    this.detail = builders[index]!(mark, this.materials);
-    this.inner.add(floor, ...this.detail.objects);
+    this.inner.add(floor);
+    if (interior) {
+      this.detail = builders[index]!(mark, this.materials);
+      this.inner.add(...this.detail.objects);
+    }
     this.group.add(this.left, this.right, this.inner);
     [this.left, this.right, floor].forEach((m) => (m.castShadow = m.receiveShadow = true));
     this.update(index * 3 + 2);
   }
   /** `offset` keeps the plates out of step with each other. */
   update(t: number) {
-    this.detail.update(t);
+    this.detail?.update(t);
   }
   dispose() {
     this.materials.dispose();
@@ -301,8 +305,9 @@ export class Mark {
   lidMaterials = new MaterialSet();
   shadow: Mesh;
 
-  constructor(mark: MarkGeometry) {
-    this.plates = Array.from({ length: PLATES }, (_, i) => new Plate(mark, i));
+  /** Leave out the interiors when the mark never opens; they are most of the geometry. */
+  constructor(mark: MarkGeometry, interiors = true) {
+    this.plates = Array.from({ length: PLATES }, (_, i) => new Plate(mark, i, interiors));
     const l = new Mesh(mark.lidLeft, this.lidMaterials.left);
     const r = new Mesh(mark.lidRight, this.lidMaterials.right);
     [l, r].forEach((m) => (m.castShadow = m.receiveShadow = true));

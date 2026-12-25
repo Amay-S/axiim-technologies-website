@@ -67,7 +67,7 @@ export class Stage {
     return this.visible;
   }
 
-  private updateEarly(f: Frame, anchor: (n: string) => { x: number; y: number; size: number; shown: boolean }) {
+  private updateEarly(f: Frame, anchor: (n: string) => { x: number; y: number; size: number; shown: boolean }): void {
     const { mark } = this;
     const h = ease(this.hero);
     const v = ease(this.services);
@@ -76,7 +76,14 @@ export class Stage {
     const c = anchor("services");
     this.visible = v < 0.5 ? a.shown || b.shown : c.shown;
     this.close = this.closeV = 0;
-    if (!this.visible) return;
+    if (!this.visible) {
+      // After a long jump the old position is out of view: go straight to the new one.
+      const { hero, services } = store.stage!;
+      if (this.hero === hero && this.services === services) return;
+      this.hero = hero;
+      this.services = services;
+      return this.updateEarly(f, anchor);
+    }
 
     const mix = (p: number, q: number, r: number) => lerp(lerp(p, q, h), r, v);
     this.group.position.set(mix(a.x, b.x, c.x), mix(a.y, b.y, c.y), 0);
@@ -125,18 +132,23 @@ export class Stage {
     anchor: (n: string) => { x: number; y: number; size: number; shown: boolean },
     closing: number,
     principle: number,
-  ) {
+  ): void {
     const { mark } = this;
     const a = anchor("principles");
     const b = anchor("closing");
     // A spring gives the finished mark one small settle.
-    this.closeV += ((closing - this.close) * 60 - this.closeV * 10.5) * f.dt;
+    if (this.close !== closing) this.closeV += ((closing - this.close) * 60 - this.closeV * 10.5) * f.dt;
     this.close += this.closeV * f.dt;
     const c = MathUtils.clamp(this.close, 0, 1);
     this.visible = c < 0.5 ? a.shown : b.shown;
     this.focus.fill(0);
     this.dim = 0;
-    if (!this.visible) return;
+    if (!this.visible) {
+      if (this.close === closing) return;
+      this.close = closing;
+      this.closeV = 0;
+      return this.updateLate(f, anchor, closing, principle);
+    }
 
     this.group.position.set(lerp(a.x, b.x, ease(c)), lerp(a.y, b.y, ease(c)), 0);
     this.group.scale.setScalar(lerp(a.size / 2.6, b.size / 2.8, c) * (1 - 0.18 * Math.sin(c * Math.PI)));

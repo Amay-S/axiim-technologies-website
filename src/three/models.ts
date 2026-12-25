@@ -64,7 +64,7 @@ class MarkModel implements Model {
     g: MarkGeometry,
     private calm: boolean,
   ) {
-    this.mark = new Mark(g);
+    this.mark = new Mark(g, false);
     this.group.add(this.mark.group);
   }
   update(f: Frame) {

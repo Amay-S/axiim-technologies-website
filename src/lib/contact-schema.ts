@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { isServiceSlug, serviceSlugs } from "@content/services";
 
+// Zod otherwise tests for eval, which the Content-Security-Policy blocks and reports.
+z.config({ jitless: true });
+
 export const NOT_SURE = "not-sure";
 
 /** One schema for the browser and the server. */
