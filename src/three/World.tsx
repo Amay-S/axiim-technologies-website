@@ -5,7 +5,9 @@ import { Canvas, createPortal, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   BackSide,
+  Color,
   DirectionalLight,
+  DoubleSide,
   MathUtils,
   NeutralToneMapping,
   type Object3D,
@@ -17,22 +19,20 @@ import {
 } from "three";
 import { loadMark, type MarkGeometry } from "./geometry";
 import { createModel, type Frame, OfficesModel } from "./models";
-import { Stage } from "./stage";
 import { getVersion, type Slot, store, subscribe } from "./store";
 
 const FOV = 24;
-const HALF_TAN = Math.tan(MathUtils.degToRad(FOV / 2));
 const isDark = () => document.documentElement.dataset.theme === "dark";
 
 /** The two studios. Each is rendered once from area lights, so there is no HDR to download. */
-const studios = { light: new Scene(), dark: new Scene() };
+const studios = { light: new Scene(), dark: new Scene(), glassLight: new Scene(), glassDark: new Scene() };
 
 /** Render quality, lowered in steps when frames take too long. */
 const QUALITY = [
-  { dpr: 2, shadows: true },
-  { dpr: 1.5, shadows: true },
-  { dpr: 1.25, shadows: false },
-  { dpr: 1, shadows: false },
+  { dpr: 2, shadows: true, glass: true },
+  { dpr: 1.5, shadows: true, glass: true },
+  { dpr: 1.25, shadows: false, glass: false },
+  { dpr: 1, shadows: false, glass: false },
 ];
 
 /** One scene with its own camera and lights, drawn into one rectangle of the canvas. */
@@ -43,9 +43,10 @@ class View {
   rim = new DirectionalLight("#ffffff", 0);
   dark: number | null = null;
 
-  constructor() {
+  /** glass: the high-contrast studio for the hero and services scenes. */
+  constructor(private glass = false) {
     this.key.position.set(-2.6, 4.2, 5);
-    this.key.shadow.mapSize.set(1024, 1024);
+    this.key.shadow.mapSize.setScalar(glass ? 2048 : 1024);
     this.key.shadow.radius = 5;
     this.key.shadow.bias = -0.0006;
     this.key.shadow.normalBias = 0.012;
@@ -64,6 +65,13 @@ class View {
     this.dark = MathUtils.damp(this.dark, target, 7, dt);
     if (Math.abs(this.dark - target) < 0.002) this.dark = target;
     const d = this.dark;
+    if (this.glass) {
+      this.scene.environment = (d < 0.5 ? studios.glassLight : studios.glassDark).environment;
+      this.scene.environmentIntensity = 0.4 + Math.abs(d - 0.5) * 1.2;
+      this.key.intensity = MathUtils.lerp(1.6, 1.2, d);
+      this.rim.intensity = MathUtils.lerp(1, 3, d);
+      return d;
+    }
     this.scene.environment = (d < 0.5 ? studios.light : studios.dark).environment;
     this.scene.environmentIntensity = d < 0.5 ? 0.6 - d * 0.3 : 0.5 + (d - 0.5) * 0.76;
     this.key.intensity = MathUtils.lerp(1.15, 0.9, d);
@@ -104,13 +112,17 @@ type Draw = { view: View; x: number; y: number; w: number; h: number };
 const queue: Draw[] = [];
 let busy = false;
 
-const frameFor = (t: number, dt: number, dark: number, slot?: Slot): Frame => ({
+const frameFor = (t: number, dt: number, dark: number, slot: Slot): Frame => ({
   t: store.reducedMotion ? 4.2 : t,
   dt,
   dark,
   yaw: 0,
   pitch: 0,
-  pointer: store.reducedMotion || slot ? { x: 0, y: 0 } : store.pointer,
+  pointer: store.reducedMotion || slot.scene.kind !== "hero" ? { x: 0, y: 0 } : store.pointer,
+  active: slot.active,
+  aspect: 1,
+  width: 1,
+  height: 1,
   still: store.reducedMotion,
 });
 
@@ -133,7 +145,8 @@ function SlotView({ slot, mark, container }: { slot: Slot; mark: MarkGeometry; c
 
 function LiveSlot({ slot, mark, container }: { slot: Slot; mark: MarkGeometry; container: HTMLElement }) {
   const model = useMemo(() => createModel(slot.scene, mark), [slot, mark]);
-  const view = useMemo(() => new View(), []);
+  const glass = slot.scene.kind === "hero" || slot.scene.kind === "services";
+  const view = useMemo(() => new View(glass), [glass]);
   const turn = useRef({ yaw: 0, pitch: 0 });
   const labels = useMemo(
     () =>
@@ -161,13 +174,22 @@ function LiveSlot({ slot, mark, container }: { slot: Slot; mark: MarkGeometry; c
     k.yaw = MathUtils.damp(k.yaw, slot.yaw, 12, dt);
     k.pitch = MathUtils.damp(k.pitch, slot.pitch, 12, dt);
     const turning = Math.abs(k.yaw - slot.yaw) + Math.abs(k.pitch - slot.pitch) > 0.001;
-    const frame = { ...frameFor(clock.elapsedTime, dt, dark, slot), yaw: k.yaw, pitch: k.pitch };
-    if (model.update(frame) || turning || dark !== target) busy = true;
-
     const aspect = r.width / r.height;
+    const fit = model.fit / Math.min(1, aspect);
+    const fov = model.fov ?? FOV;
+    view.camera.fov = fov;
     view.camera.aspect = aspect;
-    view.camera.position.z = model.fit / 2 / HALF_TAN / Math.min(1, aspect);
+    view.camera.position.z = fit / 2 / Math.tan(MathUtils.degToRad(fov / 2));
     view.camera.updateProjectionMatrix();
+    const frame = {
+      ...frameFor(clock.elapsedTime, dt, dark, slot),
+      yaw: k.yaw,
+      pitch: k.pitch,
+      aspect,
+      width: fit * aspect,
+      height: fit,
+    };
+    if (model.update(frame) || turning || dark !== target) busy = true;
     const c = container.getBoundingClientRect();
     queue.push({ view, x: r.left - c.left, y: r.top - c.top, w: r.width, h: r.height });
 
@@ -185,43 +207,8 @@ function LiveSlot({ slot, mark, container }: { slot: Slot; mark: MarkGeometry; c
   return createPortal(<primitive object={model.group} />, view.scene);
 }
 
-function StageView({ mark }: { mark: MarkGeometry }) {
-  const stage = useMemo(() => new Stage(mark), [mark]);
-  const view = useMemo(() => {
-    const v = new View();
-    v.camera.position.z = 12;
-    const c = v.key.shadow.camera;
-    c.left = c.bottom = -4;
-    c.right = c.top = 4;
-    c.far = 22;
-    return v;
-  }, []);
-  useEffect(
-    () => () => {
-      stage.dispose();
-      view.dispose();
-    },
-    [stage, view],
-  );
-
-  useFrame(({ clock, size }, delta) => {
-    const dt = Math.min(delta, 0.05);
-    const target = stage.overDark || isDark() ? 1 : 0;
-    const dark = view.light(target, dt, false);
-    view.camera.aspect = size.width / size.height;
-    view.camera.updateProjectionMatrix();
-    if (!stage.update(frameFor(clock.elapsedTime, dt, dark), view.camera, size.width, size.height)) return;
-    // Keep the light and its shadow centered on the object as it travels.
-    view.key.position.set(-2.6, 4.2, 6).add(stage.group.position);
-    view.key.target.position.copy(stage.group.position);
-    queue.push({ view, x: 0, y: 0, w: size.width, h: size.height });
-    busy = true;
-  });
-  return createPortal(<primitive object={stage.group} />, view.scene);
-}
-
 /** Runs after the scenes have updated, then draws every queued view. */
-function Renderer({ container, fixed }: { container: HTMLElement; fixed: boolean }) {
+function Renderer({ container }: { container: HTMLElement }) {
   const { gl, invalidate, setDpr } = useThree();
   const pace = useRef({ sum: 0, n: 0, level: 0, wasBusy: false });
   const ready = useRef(false);
@@ -230,6 +217,8 @@ function Renderer({ container, fixed }: { container: HTMLElement; fixed: boolean
     store.invalidate = () => invalidate();
     const mobile = matchMedia("(max-width: 63.99rem), (pointer: coarse)").matches;
     pace.current.level = mobile ? 1 : 0;
+    store.realGlass = !mobile;
+    gl.transmissionResolutionScale = 0.6;
     const wake = () => {
       if (!document.hidden) invalidate();
     };
@@ -252,17 +241,15 @@ function Renderer({ container, fixed }: { container: HTMLElement; fixed: boolean
       window.removeEventListener("pointermove", onPointer);
       document.removeEventListener("visibilitychange", wake);
     };
-  }, [invalidate]);
+  }, [gl, invalidate]);
 
-  // Before the scenes: in document mode the canvas is part of the page and is moved
+  // Before the scenes: the canvas is part of the page and is moved
   // to cover the viewport, so objects never drift from the text while scrolling.
   useFrame(() => {
     queue.length = 0;
     busy = false;
-    if (!fixed) {
-      const max = document.documentElement.scrollHeight - container.offsetHeight;
-      container.style.transform = `translateY(${Math.max(0, Math.min(window.scrollY, max))}px)`;
-    }
+    const max = document.documentElement.scrollHeight - container.offsetHeight;
+    container.style.transform = `translateY(${Math.max(0, Math.min(window.scrollY, max))}px)`;
   }, -1);
 
   useFrame(({ size }, delta) => {
@@ -295,6 +282,7 @@ function Renderer({ container, fixed }: { container: HTMLElement; fixed: boolean
       if (++p.n === 45) {
         if (p.sum / p.n > 1 / 38 && p.level < QUALITY.length - 1) {
           p.level++;
+          store.realGlass &&= QUALITY[p.level]!.glass;
           setDpr(Math.min(window.devicePixelRatio, QUALITY[p.level]!.dpr));
         }
         p.sum = p.n = 0;
@@ -340,11 +328,64 @@ function Studio() {
   );
 }
 
+/** A softbox that is bright in the middle and falls off to nothing, so reflections have no hard edge. */
+const softbox = {
+  vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+  fragmentShader: `uniform vec3 color; uniform float power; varying vec2 vUv;
+    void main(){ vec2 p = abs(vUv * 2.0 - 1.0);
+      float a = smoothstep(1.0, 0.15, p.x) * smoothstep(1.0, 0.45, p.y);
+      gl_FragColor = vec4(color * power, a); }`,
+};
+function Softbox({ at, size, power, color = "#ffffff" }: { at: V3; size: [number, number]; power: number; color?: string }) {
+  const uniforms = useMemo(() => ({ color: { value: new Color(color) }, power: { value: power } }), [color, power]);
+  return (
+    <mesh position={at} scale={[size[0], size[1], 1]} onUpdate={(m) => m.lookAt(0, 0, 0)}>
+      <planeGeometry />
+      <shaderMaterial args={[{ ...softbox, uniforms }]} transparent depthWrite={false} side={DoubleSide} />
+    </mesh>
+  );
+}
+type V3 = [number, number, number];
+
+/**
+ * High contrast: dark or pale surroundings with long softboxes. The large one on the right is
+ * what the orange metal mirrors, the strip behind is the rim light, the one on the left draws
+ * the long highlight along the glass.
+ */
+function GlassStudio() {
+  return (
+    <>
+      <Environment scene={studios.glassLight} frames={1} resolution={512}>
+        <mesh scale={20}>
+          <sphereGeometry args={[1, 32, 16]} />
+          <meshBasicMaterial color="#8f9aa4" side={BackSide} />
+        </mesh>
+        <Softbox at={[0, 7, 1]} size={[16, 7]} power={5} />
+        <Softbox at={[-7, 1, 1.5]} size={[4, 12]} power={5} />
+        <Softbox at={[7, 1.2, 3.2]} size={[5, 11]} power={1.9} color="#ffd2a0" />
+        <Softbox at={[5, 2, -6]} size={[3, 12]} power={5} />
+        <Softbox at={[-2, 3, 8]} size={[8, 5]} power={2} />
+        <Softbox at={[2, -6, 3]} size={[14, 8]} power={0.1} color="#0a0e14" />
+      </Environment>
+      <Environment scene={studios.glassDark} frames={1} resolution={512}>
+        <mesh scale={20}>
+          <sphereGeometry args={[1, 32, 16]} />
+          <meshBasicMaterial color="#10171f" side={BackSide} />
+        </mesh>
+        <Softbox at={[0, 7, -0.5]} size={[16, 4]} power={8} />
+        <Softbox at={[-7, 1.5, -0.5]} size={[2.6, 12]} power={4.5} />
+        <Softbox at={[7, 1.6, 3]} size={[4, 11]} power={2} color="#ffd2a0" />
+        <Softbox at={[5, 2, -6]} size={[4, 12]} power={10} />
+        <Softbox at={[-2, 3, 8]} size={[9, 3.5]} power={2.2} />
+      </Environment>
+    </>
+  );
+}
+
 export default function World({ onFail }: { onFail: () => void }) {
   useSyncExternalStore(subscribe, getVersion, () => 0);
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const [mark, setMark] = useState<MarkGeometry | null>(null);
-  const fixed = store.stage !== null;
 
   useEffect(() => {
     let live = true;
@@ -359,12 +400,11 @@ export default function World({ onFail }: { onFail: () => void }) {
       aria-hidden="true"
       data-scene-canvas
       style={{
-        position: fixed ? "fixed" : "absolute",
+        position: "absolute",
         inset: "0 0 auto 0",
-        height: fixed ? "100vh" : "100lvh",
+        height: "100lvh",
         zIndex: 1,
         pointerEvents: "none",
-        transform: fixed ? "none" : undefined,
       }}
     >
       {container && mark && (
@@ -382,8 +422,8 @@ export default function World({ onFail }: { onFail: () => void }) {
           }}
         >
           <Studio />
-          <Renderer container={container} fixed={fixed} />
-          {fixed && <StageView mark={mark} />}
+          <GlassStudio />
+          <Renderer container={container} />
           {[...store.slots.values()].map((s) => (
             <SlotView key={s.id} slot={s} mark={mark} container={container} />
           ))}

@@ -12,6 +12,7 @@ import {
 import { FLOOR, type MarkGeometry, ringGeometry, shapes } from "./geometry";
 import { contactShadowMaterial, MaterialSet, palette } from "./materials";
 import mapData from "./map-data.json";
+import { HeroModel, ServicesModel } from "./glass";
 import { instanced, Mark, place, Plate } from "./plates";
 import type { CaseScene, SceneSpec } from "./store";
 
@@ -24,12 +25,19 @@ export type Frame = {
   pitch: number;
   pointer: { x: number; y: number };
   still: boolean;
+  /** Shape of the slot, and world units visible across it at the object. */
+  aspect: number;
+  width: number;
+  height: number;
+  active: number;
 };
 
 export interface Model {
   group: Group;
   /** World units visible across the shorter side of the slot. */
   fit: number;
+  /** Camera field of view in degrees, when the scene wants its own. */
+  fov?: number;
   /** Returns true while it needs more frames. */
   update(f: Frame): boolean;
   dispose(): void;
@@ -505,6 +513,10 @@ export class OfficesModel extends SlabModel {
 
 export function createModel(spec: SceneSpec, mark: MarkGeometry): Model {
   switch (spec.kind) {
+    case "hero":
+      return new HeroModel(mark);
+    case "services":
+      return new ServicesModel(mark);
     case "mark":
       return new MarkModel(mark, spec.calm ?? false);
     case "exploded":

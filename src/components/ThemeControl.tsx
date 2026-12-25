@@ -11,44 +11,43 @@ const options: { value: ThemeChoice; label: string }[] = [
 
 const useChoice = () => useSyncExternalStore(subscribeTheme, readChoice, () => "system" as ThemeChoice);
 
-/** Header version: a native select, so keyboard and screen reader support come for free. */
-export function ThemeSelect() {
-  const choice = useChoice();
+const resolved = () => (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+
+/**
+ * Header version: one button that switches between light and dark. Choosing what the
+ * system already uses goes back to following it. The mobile menu has all three choices.
+ */
+export function ThemeButton() {
+  const theme = useSyncExternalStore(subscribeTheme, resolved, () => "light" as const);
+  const next = theme === "dark" ? "light" : "dark";
+  const toggle = () => {
+    const system = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    saveTheme(next === system ? "system" : next);
+  };
   return (
-    <label className="relative flex items-center text-base text-muted hover:text-text">
-      <span className="sr-only">Color theme</span>
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label={`Switch to ${next} theme`}
+      title={`Switch to ${next} theme`}
+      className="grid size-11 place-items-center rounded-sm text-muted transition-colors hover:text-text"
+    >
       <svg
-        className="pointer-events-none absolute left-2.5"
-        width="18"
-        height="18"
-        viewBox="0 0 18 18"
-        aria-hidden="true"
-      >
-        <circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" strokeWidth="1.75" />
-        <path d="M9 2a7 7 0 0 1 0 14Z" fill="currentColor" />
-      </svg>
-      <select
-        value={choice}
-        onChange={(e) => saveTheme(e.target.value as ThemeChoice)}
-        className="h-11 appearance-none rounded-sm bg-transparent pr-7 pl-9 font-medium"
-      >
-        {options.map((o) => (
-          <option key={o.value} value={o.value} className="bg-surface text-text">
-            {o.label}
-          </option>
-        ))}
-      </select>
-      <svg
-        className="pointer-events-none absolute right-2"
-        width="10"
-        height="10"
-        viewBox="0 0 10 10"
+        width="20"
+        height="20"
+        viewBox="0 0 20 20"
         fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
         aria-hidden="true"
       >
-        <path d="m1 3 4 4 4-4" stroke="currentColor" strokeWidth="1.75" />
+        <g className="only-dark">
+          <circle cx="10" cy="10" r="3.75" />
+          <path d="M10 1v2.5M10 16.5V19M1 10h2.5M16.5 10H19M3.640 3.640l1.770 1.770M14.590 14.590l1.770 1.770M3.640 16.360l1.770-1.770M14.590 5.410l1.770-1.770" />
+        </g>
+        <path className="only-light" d="M17 11.8A7.5 7.5 0 1 1 8.2 3a6 6 0 0 0 8.8 8.8Z" />
       </svg>
-    </label>
+    </button>
   );
 }
 

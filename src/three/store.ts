@@ -6,6 +6,8 @@ export type CaseScene = "checkout" | "calendar" | "grid" | "ledger" | "routes" |
 
 export type SceneSpec =
   | { kind: "mark"; calm?: boolean }
+  | { kind: "hero" }
+  | { kind: "services" }
   | { kind: "exploded" }
   | { kind: "plate"; index: number }
   | { kind: "case"; name: CaseScene }
@@ -21,34 +23,24 @@ export type Slot = {
   yaw: number;
   pitch: number;
   visible: boolean;
-};
-
-/** Scroll-driven state for the home page sequence, written by GSAP and read each frame. */
-export type StageState = {
-  /** Elements the object travels between. */
-  anchors: Record<string, HTMLElement>;
-  /** Continuous position along the storyboard. See StageScene for the key frames. */
-  hero: number;
-  services: number;
-  cover: number;
-  principles: number;
-  closing: number;
+  /** Which service plate is in front, for the services scene. */
   active: number;
 };
 
 type Store = {
   slots: Map<number, Slot>;
-  stage: StageState | null;
   pointer: { x: number; y: number };
   reducedMotion: boolean;
+  /** Refraction on capable machines; a simple tinted glass on phones and slow ones. */
+  realGlass: boolean;
   invalidate: () => void;
 };
 
 export const store: Store = {
   slots: new Map(),
-  stage: null,
   pointer: { x: 0, y: 0 },
   reducedMotion: false,
+  realGlass: true,
   invalidate: () => {},
 };
 
@@ -65,17 +57,13 @@ export const changed = () => {
 };
 
 let nextId = 1;
-export function addSlot(slot: Omit<Slot, "id" | "yaw" | "pitch" | "visible">) {
-  const s: Slot = { ...slot, id: nextId++, yaw: 0, pitch: 0, visible: false };
+export function addSlot(slot: Omit<Slot, "id" | "yaw" | "pitch" | "visible" | "active">) {
+  const s: Slot = { ...slot, id: nextId++, yaw: 0, pitch: 0, visible: false, active: 0 };
   store.slots.set(s.id, s);
   changed();
   return s;
 }
 export function removeSlot(id: number) {
   store.slots.delete(id);
-  changed();
-}
-export function setStage(stage: StageState | null) {
-  store.stage = stage;
   changed();
 }

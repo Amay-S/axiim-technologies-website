@@ -1,7 +1,7 @@
 export type ThemeChoice = "light" | "dark" | "system";
 export const THEME_KEY = "axiim-theme";
 export const THEME_EVENT = "axiim-theme-change";
-const COLORS = { light: "#F3F5F6", dark: "#0F1C2B" };
+const COLORS = { light: "#F3F5F6", dark: "#0A0E14" };
 
 /** Runs in <head> before first paint, so the wrong theme never flashes. */
 export const themeScript = `(function(){var d=document.documentElement;d.classList.add("js");var c="system";try{c=localStorage.getItem("${THEME_KEY}")||"system"}catch(e){}var t=c==="light"||c==="dark"?c:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");d.dataset.theme=t;var m=document.createElement("meta");m.name="theme-color";m.id="theme-color";m.content=t==="dark"?"${COLORS.dark}":"${COLORS.light}";document.head.appendChild(m)})()`;

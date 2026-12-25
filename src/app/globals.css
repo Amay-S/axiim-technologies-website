@@ -51,11 +51,11 @@
    visitors without JavaScript. Keep the two blocks identical. */
 [data-theme="dark"] {
   color-scheme: dark;
-  --background: #0f1c2b;
-  --surface: #182838;
+  --background: #0a0e14;
+  --surface: #121922;
   --text: #f3f5f6;
-  --muted: #b4c0cc;
-  --line: #2a3b4d;
+  --muted: #a9b4c0;
+  --line: #232d39;
   --field: #71859a;
   --link: #ff8a3d;
   --danger: #ff9d92;
@@ -63,11 +63,11 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --background: #0f1c2b;
-    --surface: #182838;
+    --background: #0a0e14;
+    --surface: #121922;
     --text: #f3f5f6;
-    --muted: #b4c0cc;
-    --line: #2a3b4d;
+    --muted: #a9b4c0;
+    --line: #232d39;
     --field: #71859a;
     --link: #ff8a3d;
     --danger: #ff9d92;
@@ -77,10 +77,10 @@
 /* Contrast section: ink in light mode, the raised surface in dark mode. */
 .contrast {
   color-scheme: dark;
-  --background: #0f1c2b;
-  --surface: #182838;
+  --background: #0a0e14;
+  --surface: #121922;
   --text: #f3f5f6;
-  --muted: #b4c0cc;
+  --muted: #a9b4c0;
   --line: #34475a;
   --field: #71859a;
   --link: #ff8a3d;
@@ -89,13 +89,13 @@
   color: var(--text);
 }
 [data-theme="dark"] .contrast {
-  --background: #182838;
-  --surface: #213447;
+  --background: #121922;
+  --surface: #1a232e;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) .contrast {
-    --background: #182838;
-    --surface: #213447;
+    --background: #121922;
+    --surface: #1a232e;
   }
 }
 
@@ -170,10 +170,17 @@
 }
 @utility type-hero {
   font-family: var(--font-display);
-  font-size: clamp(2.75rem, 1.65rem + 4.7vw, 5.5rem);
+  font-size: clamp(2.875rem, 0.95rem + 7.3vw, 8rem);
   font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.035em;
+  line-height: 0.92;
+  letter-spacing: -0.045em;
+}
+@utility type-display {
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 1.4rem + 3.9vw, 5.25rem);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
 }
 @utility type-title {
   font-family: var(--font-display);
@@ -351,71 +358,200 @@
   display: block;
 }
 
-/* Services on the home page. The default is a normal list with a plate beside each
-   heading. With JavaScript, a large screen and motion allowed, it becomes the pinned
-   sequence. */
-.stage-only {
+.still-cover {
+  object-fit: cover;
+  object-position: right center;
+}
+
+/* -------------------------------------------------------------------- hero */
+
+.hero {
+  position: relative;
+  display: flex;
+  overflow: clip;
+  min-height: max(46rem, 100svh);
+  margin-top: calc(-1 * var(--header));
+  padding-top: calc(var(--header) + 2.25rem);
+  padding-bottom: 2.5rem;
+}
+@media (min-width: 64rem) {
+  .hero {
+    min-height: max(38rem, min(100svh, 72rem));
+    padding-bottom: 4rem;
+  }
+}
+
+/* ---------------------------------------------------------------- services */
+
+.showcase {
+  position: relative;
+  overflow: clip;
+  padding-block: 4rem;
+}
+.showcase-scene {
   display: none;
 }
-@media (min-width: 64rem) and (min-height: 40rem) and (prefers-reduced-motion: no-preference) {
-  .js:not([data-gl="off"]) {
-    & .stage-only {
-      display: block;
-    }
-    & .slot-only {
-      display: none;
-    }
-    & .services-track {
-      height: 640vh;
-    }
-    & .services-pin {
-      position: sticky;
-      top: 0;
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      padding-block: calc(var(--header) + 1rem) 2rem;
-    }
-    & .services-list {
-      grid-column: span 5 / span 5;
-    }
-    & .services-title {
-      max-width: none;
-      padding-bottom: 1.75rem;
-      color: var(--muted);
-      font-size: 1.1875rem;
-      letter-spacing: 0;
-    }
-    & .service-row {
-      display: block;
-      border: 0;
-      padding-block: 0;
-    }
-    & .service-name {
-      color: var(--muted);
-      font-size: clamp(1.5rem, 3.6vh, 2.125rem);
-      transition: color 220ms;
-    }
-    & .service-row[data-active="true"] .service-name,
-    & .service-name:hover {
-      color: var(--text);
-    }
-    & .service-body {
-      display: grid;
-      grid-template-rows: 0fr;
-      opacity: 0;
-      transition:
-        grid-template-rows 420ms var(--ease-out),
-        opacity 260ms;
-    }
-    & .service-body > div {
-      overflow: hidden;
-    }
-    & .service-row[data-active="true"] .service-body {
-      grid-template-rows: 1fr;
-      opacity: 1;
-    }
+.showcase-list {
+  margin-top: 2rem;
+}
+.showcase-item {
+  border-top: 1px solid var(--line);
+}
+.showcase-item:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.showcase-name {
+  display: flex;
+  width: 100%;
+  min-height: 4rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  text-align: left;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  transition:
+    color 200ms,
+    transform 260ms var(--ease-out);
+}
+.showcase-sign {
+  flex: none;
+  transition: transform 220ms var(--ease-out);
+}
+.showcase-item[data-active="true"] .showcase-sign {
+  transform: rotate(45deg);
+}
+.showcase-link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  color: var(--link);
+  font-weight: 600;
+}
+.showcase-link:hover .arrow {
+  transform: translateX(4px);
+}
+.showcase-panel > div {
+  padding-bottom: 1.5rem;
+}
+
+/* Without JavaScript every panel stays open. */
+@media (max-width: 63.99rem) {
+  .js .showcase-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition:
+      grid-template-rows 280ms var(--ease-out),
+      visibility 280ms;
+  }
+  .js .showcase-panel > div {
+    overflow: hidden;
+    min-height: 0;
+    padding-bottom: 0;
+  }
+  .js .showcase-item[data-active="true"] .showcase-panel {
+    grid-template-rows: 1fr;
+    visibility: visible;
+  }
+  .js .showcase-item[data-active="true"] .showcase-panel > div {
+    padding-bottom: 1.5rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .js .showcase {
+    display: flex;
+    min-height: max(40rem, min(100svh, 60rem));
+    padding-block: clamp(2.5rem, 7vh, 5rem);
+  }
+  .showcase-scene {
+    display: block;
+    position: absolute;
+    inset: 0;
+  }
+  .showcase-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 2rem;
+  }
+  .showcase-title {
+    position: relative;
+    z-index: 2;
+    grid-column: 1 / span 6;
+    align-self: start;
+    max-width: 8em;
+  }
+  .showcase-list {
+    position: relative;
+    z-index: 2;
+    grid-column: 8 / -1;
+    align-self: center;
+    margin-top: 0;
+  }
+  /* Room for the open text, which always sits in the same place under the names. */
+  .js .showcase-list {
+    padding-bottom: 13rem;
+  }
+  .js .showcase-item,
+  .js .showcase-item:last-child {
+    border: 0;
+  }
+  .showcase-name {
+    position: relative;
+    width: auto;
+    min-height: 2.75rem;
+    padding-block: 0.3rem;
+    color: var(--muted);
+    font-size: clamp(1.75rem, 2.45vw, 2.5rem);
+    white-space: nowrap;
+  }
+  .showcase-sign {
+    display: none;
+  }
+  .showcase-name::before {
+    content: "";
+    position: absolute;
+    left: -1.75rem;
+    width: 1rem;
+    height: 3px;
+    background: var(--action);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 260ms var(--ease-out);
+  }
+  .showcase-item[data-active="true"] .showcase-name {
+    color: var(--text);
+  }
+  .showcase-item[data-active="true"] .showcase-name::before {
+    transform: none;
+  }
+  .js .showcase-panel {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 11.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--line);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(8px);
+    transition:
+      opacity 120ms,
+      visibility 120ms,
+      transform 260ms var(--ease-out);
+  }
+  .js .showcase-item[data-active="true"] .showcase-panel {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition-duration: 260ms;
   }
 }
 

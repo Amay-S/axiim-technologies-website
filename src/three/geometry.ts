@@ -8,6 +8,7 @@ import {
   ShapeGeometry,
   SphereGeometry,
   Vector2,
+  Vector3,
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
@@ -17,6 +18,9 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 export const PLATES = 6;
 export const THICKNESS = 0.15;
 export const LID = 0.05;
+/** Depth of the assembled mark. */
+export const DEPTH = PLATES * THICKNESS + LID;
+export const SLAB = 0.3;
 const UNIT = 48; // SVG units per world unit
 const BEVEL = 0.011;
 const WALL = 0.05;
@@ -33,6 +37,11 @@ export type MarkGeometry = {
   floor: BufferGeometry;
   lidLeft: BufferGeometry;
   lidRight: BufferGeometry;
+  /** Left half as one solid block, and as a slab around a single plate, for the glass. */
+  glassBlock: BufferGeometry;
+  glassSlab: BufferGeometry;
+  /** Thin metal trays that show inside the glass. */
+  tray: BufferGeometry;
 };
 
 const cross = (a: Vector2, b: Vector2) => a.x * b.y - a.y * b.x;
@@ -60,15 +69,38 @@ export function insidePoly(poly: Poly, x: number, y: number, margin = 0) {
   });
 }
 
-const extrude = (shape: Shape, depth: number, bevel = BEVEL) =>
+const extrude = (shape: Shape, depth: number, bevel = BEVEL, segments = 2) =>
   new ExtrudeGeometry(shape, {
     depth: depth - 2 * bevel,
     bevelEnabled: true,
     bevelThickness: bevel,
     bevelSize: bevel,
     bevelOffset: -bevel,
-    bevelSegments: 2,
+    bevelSegments: segments,
   }).translate(0, 0, bevel);
+
+/**
+ * Tilts the normals of flat faces outward by a small amount, as a hand-polished surface
+ * would be. Without it a flat mirror reflects one color; with it, softboxes sweep across.
+ */
+function polish(g: BufferGeometry, poly: Poly, depth: number, amount: number) {
+  const cx = poly.reduce((a, p) => a + p.x, 0) / poly.length;
+  const cy = poly.reduce((a, p) => a + p.y, 0) / poly.length;
+  const pos = g.getAttribute("position");
+  const nor = g.getAttribute("normal");
+  const n = new Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    n.fromBufferAttribute(nor, i);
+    if (Math.abs(n.z) > 0.99) n.add(new Vector3((pos.getX(i) - cx) * amount, (pos.getY(i) - cy) * amount, 0));
+    else if (Math.abs(n.z) < 0.01) n.z += (pos.getZ(i) / depth - 0.5) * amount * 0.8;
+    n.normalize();
+    nor.setXYZ(i, n.x, n.y, n.z);
+  }
+  return g;
+}
+
+const solid = (poly: Poly, depth: number, bevel: number, amount: number) =>
+  polish(extrude(new Shape(poly), depth, bevel, 4), poly, depth, amount);
 
 const merge = (list: BufferGeometry[]) => {
   const g = mergeGeometries(list);
@@ -113,7 +145,10 @@ function build(svg: string): MarkGeometry {
     plateRight: merge(R.flatMap(shell)),
     floor: merge([...L, ...R].map((p) => new ShapeGeometry(new Shape(inset(p, WALL - 0.004))))).translate(0, 0, FLOOR),
     lidLeft: merge(L.map((p) => extrude(new Shape(p), LID))),
-    lidRight: merge(R.map((p) => extrude(new Shape(p), LID))),
+    lidRight: merge(R.map((p) => polish(extrude(new Shape(p), LID), p, LID, 0.3))),
+    glassBlock: merge(L.map((p) => solid(p, DEPTH, 0.03, 0.22))),
+    glassSlab: merge(L.map((p) => solid(p, SLAB, 0.022, 0.22))),
+    tray: merge(L.map((p) => extrude(new Shape(inset(p, WALL + 0.004)), 0.02, 0.004))),
   };
 }
 

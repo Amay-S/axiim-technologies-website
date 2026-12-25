@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { nav, site } from "@content/site";
 import { Logo } from "./Logo";
-import { ThemeRadios, ThemeSelect } from "./ThemeControl";
+import { ThemeRadios, ThemeButton } from "./ThemeControl";
 
 export function Header() {
   const pathname = usePathname();
@@ -39,7 +39,7 @@ export function Header() {
 
   return (
     <div
-      className={`site-header sticky top-0 z-50 border-b bg-background ${scrolled ? "border-line" : "border-transparent"}`}
+      className={`site-header sticky top-0 z-50 border-b ${scrolled ? "border-line bg-background" : "border-transparent"}`}
       data-hidden={hidden}
     >
       <header className="wrap flex h-(--header) items-center justify-between gap-6">
@@ -64,7 +64,7 @@ export function Header() {
             </Link>
           ))}
           <span className="mx-2 h-6 w-px bg-line" aria-hidden="true" />
-          <ThemeSelect />
+          <ThemeButton />
           <Link href="/contact" className="button button-primary button-small ml-3">
             Talk to us
           </Link>

@@ -21,7 +21,7 @@ function canRender() {
 export function SceneRoot() {
   useSyncExternalStore(subscribe, getVersion, () => 0);
   const [state, setState] = useState<"waiting" | "on" | "off">("waiting");
-  const wanted = state === "waiting" && (store.slots.size > 0 || store.stage !== null);
+  const wanted = state === "waiting" && store.slots.size > 0;
 
   const fail = useCallback(() => {
     document.documentElement.dataset.gl = "off";

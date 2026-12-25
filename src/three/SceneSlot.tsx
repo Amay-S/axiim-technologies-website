@@ -13,12 +13,25 @@ type Props = {
   onDark?: boolean;
   /** Lets visitors turn the object by dragging or with two buttons. */
   interactive?: boolean;
+  /** The still fills the slot. Used by full-width scenes, which have a separate tall version. */
+  cover?: boolean;
+  /** Which service is in front (services scene only). */
+  active?: number;
   className?: string;
   children?: ReactNode;
 };
 
 /** A place on the page where the shared canvas draws one scene. */
-export function SceneSlot({ scene, still, onDark = false, interactive = false, className = "", children }: Props) {
+export function SceneSlot({
+  scene,
+  still,
+  onDark = false,
+  interactive = false,
+  active = 0,
+  cover = false,
+  className = "",
+  children,
+}: Props) {
   const el = useRef<HTMLDivElement>(null);
   const slot = useRef<Slot | null>(null);
   const key = JSON.stringify(scene);
@@ -28,6 +41,12 @@ export function SceneSlot({ scene, still, onDark = false, interactive = false, c
     slot.current = s;
     return () => removeSlot(s.id);
   }, [key, onDark]);
+
+  useEffect(() => {
+    if (!slot.current) return;
+    slot.current.active = active;
+    store.invalidate();
+  }, [active, key]);
 
   const turn = (dYaw: number, dPitch: number) => {
     const s = slot.current;
@@ -54,10 +73,22 @@ export function SceneSlot({ scene, still, onDark = false, interactive = false, c
       }
     : {};
 
+  const image = (theme: "light" | "dark") => (
+    <picture>
+      {cover && <source media="(max-width: 63.99rem)" srcSet={`/stills/${still}-tall-${theme}.webp`} />}
+      <img
+        src={`/stills/${still}-${theme}.webp`}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        className={`still still-${theme} ${cover ? "still-cover" : ""}`}
+      />
+    </picture>
+  );
   const stills = (
     <>
-      <img src={`/stills/${still}-light.webp`} alt="" loading="lazy" decoding="async" className="still still-light" />
-      <img src={`/stills/${still}-dark.webp`} alt="" loading="lazy" decoding="async" className="still still-dark" />
+      {image("light")}
+      {image("dark")}
     </>
   );
 

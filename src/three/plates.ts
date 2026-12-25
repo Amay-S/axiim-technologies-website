@@ -265,13 +265,13 @@ export class Plate {
   left: Mesh;
   right: Mesh;
   inner = new Group();
-  materials = new MaterialSet();
   private detail?: Detail;
 
   constructor(
     mark: MarkGeometry,
     public index: number,
     interior = true,
+    public materials = new MaterialSet(),
   ) {
     this.left = new Mesh(mark.plateLeft, this.materials.left);
     this.right = new Mesh(mark.plateRight, this.materials.right);
