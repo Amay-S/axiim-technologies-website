@@ -1,80 +1,34 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { readChoice, saveTheme, subscribeTheme, type ThemeChoice } from "@/lib/theme";
+import { readTheme, saveTheme, subscribeTheme } from "@/lib/theme";
 
-const options: { value: ThemeChoice; label: string }[] = [
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
-  { value: "system", label: "System" },
-];
-
-const useChoice = () => useSyncExternalStore(subscribeTheme, readChoice, () => "system" as ThemeChoice);
-
-const resolved = () => (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
-
-/**
- * Header version: one button that switches between light and dark. Choosing what the
- * system already uses goes back to following it. The mobile menu has all three choices.
- */
-export function ThemeButton() {
-  const theme = useSyncExternalStore(subscribeTheme, resolved, () => "light" as const);
+/** One button that switches between dark and light. The icon turns as it changes. */
+export function ThemeButton({ className = "" }: { className?: string }) {
+  const theme = useSyncExternalStore(subscribeTheme, readTheme, () => "dark" as const);
   const next = theme === "dark" ? "light" : "dark";
-  const toggle = () => {
-    const system = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-    saveTheme(next === system ? "system" : next);
-  };
   return (
     <button
       type="button"
-      onClick={toggle}
+      onClick={() => saveTheme(next)}
       aria-label={`Switch to ${next} theme`}
-      title={`Switch to ${next} theme`}
-      className="grid size-11 place-items-center rounded-sm text-muted transition-colors hover:text-text"
+      className={`theme-button grid size-11 shrink-0 place-items-center rounded-sm ${className}`}
     >
       <svg
-        width="20"
-        height="20"
-        viewBox="0 0 20 20"
+        width="22"
+        height="22"
+        viewBox="0 0 22 22"
         fill="none"
         stroke="currentColor"
         strokeWidth="1.75"
         aria-hidden="true"
       >
-        <g className="only-dark">
-          <circle cx="10" cy="10" r="3.75" />
-          <path d="M10 1v2.5M10 16.5V19M1 10h2.5M16.5 10H19M3.640 3.640l1.770 1.770M14.590 14.590l1.770 1.770M3.640 16.360l1.770-1.770M14.590 5.410l1.770-1.770" />
+        <g className="theme-sun">
+          <circle cx="11" cy="11" r="4" />
+          <path d="M11 1.5v2.5M11 18v2.5M1.5 11H4M18 11h2.5M4.28 4.28l1.77 1.77M15.95 15.95l1.77 1.77M4.28 17.72l1.77-1.77M15.95 6.05l1.77-1.77" />
         </g>
-        <path className="only-light" d="M17 11.8A7.5 7.5 0 1 1 8.2 3a6 6 0 0 0 8.8 8.8Z" />
+        <path className="theme-moon" d="M18.5 12.9A8 8 0 1 1 9.1 3.5a6.4 6.4 0 0 0 9.4 9.4Z" />
       </svg>
     </button>
-  );
-}
-
-/** Mobile menu version: three large, always visible choices. */
-export function ThemeRadios() {
-  const choice = useChoice();
-  return (
-    <fieldset>
-      <legend className="mb-3 text-base text-muted">Color theme</legend>
-      <div className="grid grid-cols-3 rounded-md border border-field">
-        {options.map((o) => (
-          <label
-            key={o.value}
-            className="flex min-h-12 cursor-pointer items-center justify-center rounded-sm font-medium has-checked:bg-text has-checked:text-background has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-link"
-          >
-            <input
-              type="radio"
-              name="theme"
-              value={o.value}
-              checked={choice === o.value}
-              onChange={() => saveTheme(o.value)}
-              className="sr-only"
-            />
-            {o.label}
-          </label>
-        ))}
-      </div>
-    </fieldset>
   );
 }

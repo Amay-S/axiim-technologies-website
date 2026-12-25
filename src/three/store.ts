@@ -7,7 +7,7 @@ export type CaseScene = "checkout" | "calendar" | "grid" | "ledger" | "routes" |
 export type SceneSpec =
   | { kind: "mark"; calm?: boolean }
   | { kind: "hero" }
-  | { kind: "services" }
+  | { kind: "services"; compact?: "page" | "menu" }
   | { kind: "exploded" }
   | { kind: "plate"; index: number }
   | { kind: "case"; name: CaseScene }
@@ -23,8 +23,10 @@ export type Slot = {
   yaw: number;
   pitch: number;
   visible: boolean;
-  /** Which service plate is in front, for the services scene. */
+  /** The service in front (services scene) or lit up (hero scene). -1 is none. */
   active: number;
+  /** Set when the slot sits above the page, where the shared canvas cannot show: drawn here instead. */
+  overlay: HTMLCanvasElement | null;
 };
 
 type Store = {

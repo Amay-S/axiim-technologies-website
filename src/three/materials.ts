@@ -61,7 +61,8 @@ export class MaterialSet {
   private key = "";
 
   /** dark: 0 in light surroundings, 1 on dark. dim: 0 full color, 1 pale and unfinished. */
-  set(dark: number, dim = 0) {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- the glass set uses the third value
+  set(dark: number, dim = 0, glow = 0) {
     const key = `${dark.toFixed(3)}|${dim.toFixed(3)}`;
     if (key === this.key) return;
     this.key = key;

@@ -72,11 +72,11 @@ Before pointing the domain at it: add the Resend DNS records, send a real test m
 
 - `src/three/geometry.ts` loads `public/brand/mark-color.svg` and extrudes it, so the object always matches the logo.
 - `plates.ts` holds the six plates and their interiors. `models.ts` holds the case study scenes and the office map.
-- `stage.ts` is the home page sequence. `components/StageDriver.tsx` turns scroll position into its inputs.
+- `glass.ts` holds the glass and polished metal, the hero and the services scene, with the grid, light pulses and backdrop.
 - `World.tsx` is the one shared canvas. `<SceneSlot>` marks a place on a page where it should draw.
 - `/lab` shows every scene on its own, in development only.
 
-The pinned home sequence runs on screens at least 1024px wide and 640px tall. Smaller screens, and anyone who prefers reduced motion, get a normal list with a plate beside each service. Without usable WebGL, the images in `public/stills` are shown.
+Nothing holds the scroll. Phones and slow computers get a cheaper glass without refraction, and reduced motion shows still scenes. Without usable WebGL, the images in `public/stills` are shown.
 
 If you change a scene, run `npm run stills`. If you change an office, edit and run `node scripts/build-map.mjs`.
 

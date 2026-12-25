@@ -31,9 +31,21 @@ const studios = { light: new Scene(), dark: new Scene(), glassLight: new Scene()
 const QUALITY = [
   { dpr: 2, shadows: true, glass: true },
   { dpr: 1.5, shadows: true, glass: true },
-  { dpr: 1.25, shadows: false, glass: false },
+  { dpr: 1.2, shadows: true, glass: true },
   { dpr: 1, shadows: false, glass: false },
 ];
+
+/** Large screens draw at most this many pixels, so 4K monitors stay smooth. */
+const MAX_PIXELS = 4.2e6;
+const ratioFor = (level: number) =>
+  Math.max(
+    1,
+    Math.min(
+      window.devicePixelRatio,
+      QUALITY[level]!.dpr,
+      Math.sqrt(MAX_PIXELS / (window.innerWidth * window.innerHeight)),
+    ),
+  );
 
 /** One scene with its own camera and lights, drawn into one rectangle of the canvas. */
 class View {
@@ -108,7 +120,7 @@ class View {
 }
 
 /** Views that want drawing this frame, in canvas pixels. */
-type Draw = { view: View; x: number; y: number; w: number; h: number };
+type Draw = { view: View; x: number; y: number; w: number; h: number; overlay: HTMLCanvasElement | null };
 const queue: Draw[] = [];
 let busy = false;
 
@@ -123,6 +135,8 @@ const frameFor = (t: number, dt: number, dark: number, slot: Slot): Frame => ({
   aspect: 1,
   width: 1,
   height: 1,
+  px: 1,
+  clear: 0,
   still: store.reducedMotion,
 });
 
@@ -147,12 +161,18 @@ function LiveSlot({ slot, mark, container }: { slot: Slot; mark: MarkGeometry; c
   const model = useMemo(() => createModel(slot.scene, mark), [slot, mark]);
   const glass = slot.scene.kind === "hero" || slot.scene.kind === "services";
   const view = useMemo(() => new View(glass), [glass]);
+  const textEnd = useMemo(() => slot.el.closest("section")?.querySelector("[data-clear]"), [slot]);
   const turn = useRef({ yaw: 0, pitch: 0 });
   const labels = useMemo(
     () =>
       model instanceof OfficesModel
         ? model.markers.map((m) => ({ m, el: slot.el.querySelector<HTMLElement>(`[data-city="${m.name}"]`) }))
         : [],
+    [model, slot],
+  );
+  // Labels that point at the layers. They are ordinary links in the page, outside the canvas.
+  const pointers = useMemo(
+    () => (model.anchor ? [...(slot.el.closest("section")?.querySelectorAll<HTMLElement>("[data-layer]") ?? [])] : []),
     [model, slot],
   );
   useEffect(
@@ -188,11 +208,27 @@ function LiveSlot({ slot, mark, container }: { slot: Slot; mark: MarkGeometry; c
       aspect,
       width: fit * aspect,
       height: fit,
+      px: r.height,
+      clear: textEnd ? textEnd.getBoundingClientRect().bottom - r.top : r.height * 0.55,
     };
     if (model.update(frame) || turning || dark !== target) busy = true;
     const c = container.getBoundingClientRect();
-    queue.push({ view, x: r.left - c.left, y: r.top - c.top, w: r.width, h: r.height });
+    queue.push({ view, x: r.left - c.left, y: r.top - c.top, w: r.width, h: r.height, overlay: slot.overlay });
 
+    if (pointers.length && pointers[0]!.offsetParent) {
+      model.group.updateWorldMatrix(true, true);
+      view.camera.updateMatrixWorld();
+      pointers.forEach((el, k) => {
+        const p = model.anchor!(k, new Vector3()).project(view.camera);
+        const box = el.getBoundingClientRect();
+        el.style.setProperty("--x", `${((p.x + 1) / 2) * r.width}px`);
+        el.style.setProperty(
+          "--len",
+          `${Math.max(0, ((1 - p.y) / 2) * r.height + r.top - box.top - box.height / 2)}px`,
+        );
+        el.dataset.ready = "true";
+      });
+    }
     if (labels.length) {
       model.group.updateWorldMatrix(true, true);
       view.camera.updateMatrixWorld();
@@ -208,8 +244,8 @@ function LiveSlot({ slot, mark, container }: { slot: Slot; mark: MarkGeometry; c
 }
 
 /** Runs after the scenes have updated, then draws every queued view. */
-function Renderer({ container }: { container: HTMLElement }) {
-  const { gl, invalidate, setDpr } = useThree();
+function Renderer({ container, onLevel }: { container: HTMLElement; onLevel: (level: number) => void }) {
+  const { gl, invalidate } = useThree();
   const pace = useRef({ sum: 0, n: 0, level: 0, wasBusy: false });
   const ready = useRef(false);
 
@@ -218,7 +254,8 @@ function Renderer({ container }: { container: HTMLElement }) {
     const mobile = matchMedia("(max-width: 63.99rem), (pointer: coarse)").matches;
     pace.current.level = mobile ? 1 : 0;
     store.realGlass = !mobile;
-    gl.transmissionResolutionScale = 0.6;
+    document.documentElement.dataset.glass = mobile ? "simple" : "real";
+    gl.transmissionResolutionScale = 0.5;
     const wake = () => {
       if (!document.hidden) invalidate();
     };
@@ -259,7 +296,22 @@ function Renderer({ container }: { container: HTMLElement }) {
     if (queue.length && studios.light.environment) {
       gl.setScissorTest(true);
       gl.autoClear = false;
-      for (const { view, x, y, w, h } of queue) {
+      // Overlays first: each is drawn in the corner, copied out, then wiped.
+      for (const { view, w, h, overlay } of queue) {
+        if (!overlay) continue;
+        view.key.castShadow = QUALITY[pace.current.level]!.shadows;
+        if (!view.prepare(gl)) continue;
+        gl.setViewport(0, size.height - h, w, h);
+        gl.setScissor(0, size.height - h, w, h);
+        gl.render(view.scene, view.camera);
+        const k = gl.getPixelRatio();
+        const [pw, ph] = [Math.floor(w * k), Math.floor(h * k)];
+        if (overlay.width !== pw || overlay.height !== ph) Object.assign(overlay, { width: pw, height: ph });
+        overlay.getContext("2d")!.drawImage(gl.domElement, 0, 0, pw, ph, 0, 0, pw, ph);
+        gl.clear();
+      }
+      for (const { view, x, y, w, h, overlay } of queue) {
+        if (overlay) continue;
         view.key.castShadow = QUALITY[pace.current.level]!.shadows;
         if (!view.prepare(gl)) continue;
         drawn = true;
@@ -280,10 +332,11 @@ function Renderer({ container }: { container: HTMLElement }) {
     if (busy && p.wasBusy && delta < 0.25) {
       p.sum += delta;
       if (++p.n === 45) {
-        if (p.sum / p.n > 1 / 38 && p.level < QUALITY.length - 1) {
+        if (p.sum / p.n > 1 / 48 && p.level < QUALITY.length - 1) {
           p.level++;
           store.realGlass &&= QUALITY[p.level]!.glass;
-          setDpr(Math.min(window.devicePixelRatio, QUALITY[p.level]!.dpr));
+          document.documentElement.dataset.glass = store.realGlass ? "real" : "simple";
+          onLevel(p.level);
         }
         p.sum = p.n = 0;
       }
@@ -330,13 +383,24 @@ function Studio() {
 
 /** A softbox that is bright in the middle and falls off to nothing, so reflections have no hard edge. */
 const softbox = {
-  vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+  vertexShader:
+    "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
   fragmentShader: `uniform vec3 color; uniform float power; varying vec2 vUv;
     void main(){ vec2 p = abs(vUv * 2.0 - 1.0);
       float a = smoothstep(1.0, 0.15, p.x) * smoothstep(1.0, 0.45, p.y);
       gl_FragColor = vec4(color * power, a); }`,
 };
-function Softbox({ at, size, power, color = "#ffffff" }: { at: V3; size: [number, number]; power: number; color?: string }) {
+function Softbox({
+  at,
+  size,
+  power,
+  color = "#ffffff",
+}: {
+  at: V3;
+  size: [number, number];
+  power: number;
+  color?: string;
+}) {
   const uniforms = useMemo(() => ({ color: { value: new Color(color) }, power: { value: power } }), [color, power]);
   return (
     <mesh position={at} scale={[size[0], size[1], 1]} onUpdate={(m) => m.lookAt(0, 0, 0)}>
@@ -361,8 +425,8 @@ function GlassStudio() {
           <meshBasicMaterial color="#8f9aa4" side={BackSide} />
         </mesh>
         <Softbox at={[0, 7, 1]} size={[16, 7]} power={5} />
-        <Softbox at={[-7, 1, 1.5]} size={[4, 12]} power={5} />
-        <Softbox at={[7, 1.2, 3.2]} size={[5, 11]} power={1.9} color="#ffd2a0" />
+        <Softbox at={[-7, 1, 1.5]} size={[6, 12]} power={3} />
+        <Softbox at={[7, 1.2, 3.2]} size={[5, 11]} power={1.5} color="#fff7ee" />
         <Softbox at={[5, 2, -6]} size={[3, 12]} power={5} />
         <Softbox at={[-2, 3, 8]} size={[8, 5]} power={2} />
         <Softbox at={[2, -6, 3]} size={[14, 8]} power={0.1} color="#0a0e14" />
@@ -373,8 +437,8 @@ function GlassStudio() {
           <meshBasicMaterial color="#10171f" side={BackSide} />
         </mesh>
         <Softbox at={[0, 7, -0.5]} size={[16, 4]} power={8} />
-        <Softbox at={[-7, 1.5, -0.5]} size={[2.6, 12]} power={4.5} />
-        <Softbox at={[7, 1.6, 3]} size={[4, 11]} power={2} color="#ffd2a0" />
+        <Softbox at={[-7, 1.4, 1.2]} size={[6, 11]} power={2.4} color="#fff7ee" />
+        <Softbox at={[7, 1.6, 3]} size={[4, 11]} power={1.7} color="#fff7ee" />
         <Softbox at={[5, 2, -6]} size={[4, 12]} power={10} />
         <Softbox at={[-2, 3, 8]} size={[9, 3.5]} power={2.2} />
       </Environment>
@@ -394,6 +458,7 @@ export default function World({ onFail }: { onFail: () => void }) {
   }, [onFail]);
 
   const mobile = useMemo(() => matchMedia("(max-width: 63.99rem), (pointer: coarse)").matches, []);
+  const [level, setLevel] = useState(mobile ? 1 : 0);
   return (
     <div
       ref={setContainer}
@@ -410,7 +475,7 @@ export default function World({ onFail }: { onFail: () => void }) {
       {container && mark && (
         <Canvas
           frameloop="demand"
-          dpr={[1, mobile ? 1.5 : 2]}
+          dpr={ratioFor(level)}
           shadows={{ type: PCFShadowMap }}
           gl={{ antialias: true, alpha: true, powerPreference: "high-performance", toneMapping: NeutralToneMapping }}
           resize={{ scroll: false }}
@@ -423,7 +488,7 @@ export default function World({ onFail }: { onFail: () => void }) {
         >
           <Studio />
           <GlassStudio />
-          <Renderer container={container} />
+          <Renderer container={container} onLevel={setLevel} />
           {[...store.slots.values()].map((s) => (
             <SlotView key={s.id} slot={s} mark={mark} container={container} />
           ))}

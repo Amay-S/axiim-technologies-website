@@ -5,7 +5,7 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import { SceneSlot } from "@/three/SceneSlot";
 import { Arrow } from "./ui";
 
-type Item = { slug: string; title: string; summary: string };
+type Item = { slug: string; title: string; summary: string; deliverables: string[] };
 
 const WIDE = "(min-width: 64rem)";
 const useWide = () =>
@@ -87,13 +87,18 @@ export function ServicesShowcase({ items, title }: { items: Item[]; title: strin
                   <div>
                     {on && !wide && (
                       <SceneSlot
-                        scene={{ kind: "services" }}
-                        still={`services-${s.slug}`}
+                        scene={{ kind: "services", compact: "page" }}
+                        still={`service-${s.slug}`}
                         active={i}
-                        className="-mx-[clamp(1.25rem,5vw,4rem)] aspect-square max-h-80 w-[calc(100%+2*clamp(1.25rem,5vw,4rem))]"
+                        className="-mx-[var(--gutter)] aspect-square max-h-80 w-[calc(100%+2*var(--gutter))]"
                       />
                     )}
-                    <p className="max-w-[44ch] text-muted">{s.summary}</p>
+                    <p className="showcase-summary">{s.summary}</p>
+                    <ul className="showcase-gets" aria-label="What you get">
+                      {s.deliverables.map((d) => (
+                        <li key={d}>{d}</li>
+                      ))}
+                    </ul>
                     <Link href={`/services/${s.slug}`} className="showcase-link">
                       Explore {s.title} <Arrow />
                     </Link>

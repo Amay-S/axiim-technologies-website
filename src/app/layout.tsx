@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Red_Hat_Display, Red_Hat_Mono, Red_Hat_Text } from "next/font/google";
+import { services } from "@content/services";
 import { site } from "@content/site";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
@@ -33,7 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to content
         </a>
-        <Header />
+        <Header services={services.map(({ slug, title, short }) => ({ slug, title, short }))} />
         <main id="main" tabIndex={-1} className="outline-none">
           {children}
         </main>

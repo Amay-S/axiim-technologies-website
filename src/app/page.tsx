@@ -3,6 +3,7 @@ import Link from "next/link";
 import { caseStudies, hasApprovedWork, industries } from "@content/case-studies";
 import { principles, site } from "@content/site";
 import { services } from "@content/services";
+import { HeroStage } from "@/components/HeroStage";
 import { ServicesShowcase } from "@/components/ServicesShowcase";
 import { UnapprovedTag } from "@/components/CaseCard";
 import { Arrow, ButtonLink } from "@/components/ui";
@@ -19,22 +20,27 @@ export default function Home() {
   return (
     <>
       <section id="hero" className="hero">
-        <div className="absolute inset-0">
-          <SceneSlot scene={{ kind: "hero" }} still="hero" cover className="size-full" />
-        </div>
-        <div className="wrap relative z-2 flex flex-1 flex-col lg:justify-between">
-          <h1 className="type-hero max-w-[9.6em]">{site.headline}</h1>
-          <div className="mt-8 grid gap-8 lg:mt-10">
-            <p className="type-lead max-w-[42ch] text-muted lg:max-w-[34ch]">{site.subline}</p>
-            <div className="flex flex-wrap gap-3">
-              <ButtonLink href="/contact" arrow>
-                Talk to us
-              </ButtonLink>
-              <ButtonLink href="#services" variant="secondary">
-                See our services
-              </ButtonLink>
-            </div>
+        <HeroStage items={services.map(({ slug, title }) => ({ slug, title }))} />
+        <div data-clear className="hero-text wrap">
+          <h1 className="type-hero max-w-[8.2em]">{site.headline}</h1>
+          <p className="type-lead mt-7 max-w-[36ch] text-muted lg:mt-9 lg:max-w-[31ch] xl:max-w-[36ch]">
+            {site.subline}
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <ButtonLink href="/contact" arrow>
+              Talk to us
+            </ButtonLink>
+            <ButtonLink href="#services" variant="secondary">
+              See our services
+            </ButtonLink>
           </div>
+        </div>
+        <div className="hero-strip">
+          <ul className="wrap">
+            <li>Founded {site.founded}</li>
+            <li>{site.offices.map((o) => o.city).join(", ")}</li>
+            <li>{site.reply}</li>
+          </ul>
         </div>
       </section>
 
@@ -57,7 +63,12 @@ export default function Home() {
 
       <ServicesShowcase
         title="Six services, one team."
-        items={services.map(({ slug, title, summary }) => ({ slug, title, summary }))}
+        items={services.map(({ slug, title, summary, deliverables }) => ({
+          slug,
+          title,
+          summary,
+          deliverables: deliverables.map((d) => d.title),
+        }))}
       />
 
       <section id="work" className="relative z-2 border-y border-line bg-surface">
@@ -80,7 +91,7 @@ export default function Home() {
         </div>
         <div className="relative z-2 mt-6 lg:col-span-6 lg:row-start-2 lg:mt-10">
           <ul>
-            {principles.map((p, i) => (
+            {principles.map((p) => (
               <li
                 key={p.title}
                 className="border-t border-line py-9 lg:flex lg:min-h-[44vh] lg:flex-col lg:justify-center"

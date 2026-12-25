@@ -10,11 +10,11 @@ export default defineConfig({
   timeout: 30_000,
   use: { baseURL: "http://localhost:4311", trace: "retain-on-failure" },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: /home\.spec/ },
+    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: /(home|browsers)\.spec/ },
     {
-      // The home sequence needs real 3D, so this project uses the GPU.
+      // These check live 3D and menus with 3D in them, so this project uses the GPU.
       name: "gpu",
-      testMatch: /home\.spec/,
+      testMatch: /(home|browsers)\.spec/,
       use: {
         ...devices["Desktop Chrome"],
         channel: "chromium",

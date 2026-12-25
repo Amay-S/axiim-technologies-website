@@ -1,5 +1,4 @@
 "use client";
-/* eslint-disable @next/next/no-img-element -- fallback stills, loaded only when WebGL is unavailable */
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { addSlot, removeSlot, store, type SceneSpec, type Slot } from "./store";
@@ -15,7 +14,9 @@ type Props = {
   interactive?: boolean;
   /** The still fills the slot. Used by full-width scenes, which have a separate tall version. */
   cover?: boolean;
-  /** Which service is in front (services scene only). */
+  /** Copies the scene into its own canvas. For slots inside menus, which sit above the shared canvas. */
+  overlay?: boolean;
+  /** The service in front (services scene) or lit up (hero scene). */
   active?: number;
   className?: string;
   children?: ReactNode;
@@ -29,15 +30,17 @@ export function SceneSlot({
   interactive = false,
   active = 0,
   cover = false,
+  overlay = false,
   className = "",
   children,
 }: Props) {
   const el = useRef<HTMLDivElement>(null);
+  const copy = useRef<HTMLCanvasElement>(null);
   const slot = useRef<Slot | null>(null);
   const key = JSON.stringify(scene);
 
   useEffect(() => {
-    const s = addSlot({ el: el.current!, scene: JSON.parse(key) as SceneSpec, onDark });
+    const s = addSlot({ el: el.current!, scene: JSON.parse(key) as SceneSpec, onDark, overlay: copy.current });
     slot.current = s;
     return () => removeSlot(s.id);
   }, [key, onDark]);
@@ -101,6 +104,7 @@ export function SceneSlot({
         {...handlers}
       >
         {stills}
+        {overlay && <canvas ref={copy} className="absolute inset-0 size-full" />}
         {children}
       </div>
       {interactive && (

@@ -8,6 +8,7 @@ import {
   PlaneGeometry,
   Shape,
   type Color,
+  type Vector3,
 } from "three";
 import { FLOOR, type MarkGeometry, ringGeometry, shapes } from "./geometry";
 import { contactShadowMaterial, MaterialSet, palette } from "./materials";
@@ -30,6 +31,10 @@ export type Frame = {
   width: number;
   height: number;
   active: number;
+  /** Height of the slot in CSS pixels. */
+  px: number;
+  /** Pixels from the top of the slot that text needs on tall screens. */
+  clear: number;
 };
 
 export interface Model {
@@ -38,6 +43,8 @@ export interface Model {
   fit: number;
   /** Camera field of view in degrees, when the scene wants its own. */
   fov?: number;
+  /** World position that the label for layer `k` points at. */
+  anchor?(k: number, out: Vector3): Vector3;
   /** Returns true while it needs more frames. */
   update(f: Frame): boolean;
   dispose(): void;
@@ -516,7 +523,7 @@ export function createModel(spec: SceneSpec, mark: MarkGeometry): Model {
     case "hero":
       return new HeroModel(mark);
     case "services":
-      return new ServicesModel(mark);
+      return new ServicesModel(mark, spec.compact);
     case "mark":
       return new MarkModel(mark, spec.calm ?? false);
     case "exploded":

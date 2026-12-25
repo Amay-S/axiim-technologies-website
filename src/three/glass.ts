@@ -1,5 +1,8 @@
 import {
+  type BufferGeometry,
   Color,
+  CustomBlending,
+  DoubleSide,
   Euler,
   Group,
   MathUtils,
@@ -10,7 +13,7 @@ import {
   Vector2,
   Vector3,
 } from "three";
-import { DEPTH, LID, type MarkGeometry, PLATES, SLAB, THICKNESS } from "./geometry";
+import { type MarkGeometry, PLATES, SLAB, THICKNESS } from "./geometry";
 import { MaterialSet } from "./materials";
 import { ease, type Frame, Intro, lerp, type Model } from "./models";
 import { Plate } from "./plates";
@@ -20,8 +23,8 @@ const { damp } = MathUtils;
 const c = (hex: string) => new Color(hex);
 
 const tones = {
-  orangeLight: c("#ff5a00"),
-  orangeDark: c("#ff6208"),
+  orangeLight: c("#ff6600"),
+  orangeDark: c("#ff6a05"),
   metal: c("#c3cad1"),
   metalDark: c("#aab4be"),
   smokeLight: c("#56677a"),
@@ -40,7 +43,8 @@ class GlassSet extends MaterialSet {
     this.floor.setValues({ metalness: 1, bumpScale: 0.25, roughness: 0.42 });
     this.detail.setValues({ metalness: 0.92, roughness: 0.2 });
   }
-  override set(dark: number, dim = 0) {
+  /** dim: 1 is quiet and colorless. glow: 1 is lit from within. */
+  override set(dark: number, dim = 0, glow = 0) {
     if (this.real !== store.realGlass) {
       this.real = store.realGlass;
       // Phones and slow computers skip refraction: a tinted, see-through reflective shell.
@@ -70,6 +74,10 @@ class GlassSet extends MaterialSet {
       .lerp(tones.metalDark, dark)
       .lerp(rest, dim * 0.7);
     this.detail.color.set("#ffffff").lerp(rest, dim * 0.75);
+    this.right.emissive.copy(tones.orangeLight);
+    this.right.emissiveIntensity = glow * 0.35;
+    this.floor.emissive.copy(tones.orangeLight);
+    this.floor.emissiveIntensity = glow * 0.3;
   }
 }
 
@@ -104,6 +112,10 @@ class Backdrop extends Mesh<PlaneGeometry, ShaderMaterial> {
             float edge = smoothstep(0.0, 0.28, vUv.y) * smoothstep(0.0, top, 1.0 - vUv.y + step(top, 0.0));
             vec3 col = mix(page, shade, exp(-d * d * 0.55) * level * edge);
             col = mix(col, pool, exp(-d * d * 2.6) * level * edge);
+            // A soft beam that falls across the wall behind the object, from the upper right.
+            vec2 q = vec2(p.x * 0.82 - p.y * 0.57, p.x * 0.57 + p.y * 0.82);
+            float beam = exp(-q.x * q.x * 9.0) * smoothstep(-1.5, 1.4, q.y);
+            col = mix(col, pool, beam * 0.55 * level * edge);
             gl_FragColor = vec4(col, 1.0);
             #include <colorspace_fragment>
             gl_FragColor.rgb += (hash(gl_FragCoord.xy) - 0.5) / 255.0 * step(0.004, exp(-d * d * 0.55) * level * edge);
@@ -117,8 +129,8 @@ class Backdrop extends Mesh<PlaneGeometry, ShaderMaterial> {
     const u = this.material.uniforms;
     const d = f.dark;
     u.page!.value.set(surface ? "#ffffff" : "#f3f5f6").lerp(c(surface ? "#121922" : "#0a0e14"), d);
-    u.pool!.value.set("#ffffff").lerp(c("#4a5a69"), d);
-    u.shade!.value.set("#c9d2d9").lerp(c("#151d27"), d);
+    u.pool!.value.set("#ffffff").lerp(c("#37444f"), d);
+    u.shade!.value.set("#c9d2d9").lerp(c("#111820"), d);
     u.center!.value.set(x, y);
     u.aspect!.value = f.aspect;
     u.radius!.value = radius;
@@ -132,66 +144,180 @@ const shadowless = (m: Mesh) => {
   return m;
 };
 
-/** The assembled mark, large and close, with the machined layers visible through the glass. */
+const flat =
+  "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
+
+/** Drawing-board lines on the wall behind the layers, in the object's own perspective. */
+class Grid extends Mesh<PlaneGeometry, ShaderMaterial> {
+  constructor() {
+    super(
+      new PlaneGeometry(24, 24),
+      new ShaderMaterial({
+        // Drawn with the solid objects, so the lines also show through the glass.
+        blending: CustomBlending,
+        depthWrite: false,
+        toneMapped: false,
+        uniforms: { color: { value: new Color() }, at: { value: new Vector2() }, level: { value: 0 } },
+        vertexShader: flat,
+        fragmentShader: `
+          uniform vec3 color; uniform vec2 at; uniform float level; varying vec2 vUv;
+          float lines(vec2 p, float w){ vec2 f = abs(fract(p - 0.5) - 0.5) / fwidth(p); return 1.0 - min(min(f.x, f.y) / w, 1.0); }
+          void main(){
+            vec2 p = (vUv - 0.5) * 24.0;
+            float a = lines(p * 2.0, 1.2) * 0.45 + lines(p * 0.5, 1.4) * 0.55;
+            float fade = exp(-dot(p, p) * 0.035);
+            float near = exp(-dot(p - at, p - at) * 0.7);
+            gl_FragColor = vec4(color, a * fade * (0.11 + near * 0.32) * level);
+            #include <colorspace_fragment>
+          }`,
+      }),
+    );
+    this.renderOrder = -9;
+    this.frustumCulled = false;
+  }
+  update(dark: number, x: number, y: number, level = 1) {
+    const u = this.material.uniforms;
+    u.color!.value.set("#46566a").lerp(c("#8fa6bb"), dark);
+    u.at!.value.set(x, y);
+    u.level!.value = level;
+  }
+}
+
+/** Thin pulses of light that travel along the outline of a layer. */
+class Edges extends Mesh<BufferGeometry, ShaderMaterial> {
+  /** front: height of the glass face above the face of the orange frame. */
+  constructor(g: MarkGeometry, phase: number, front: number) {
+    super(
+      g.edgesLeft,
+      new ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        toneMapped: false,
+        side: DoubleSide,
+        uniforms: {
+          color: { value: new Color() },
+          t: { value: 0 },
+          phase: { value: phase },
+          level: { value: 1 },
+          hold: { value: 0 },
+        },
+        vertexShader: flat,
+        fragmentShader: `
+          uniform vec3 color; uniform float t, phase, level, hold; varying vec2 vUv;
+          void main(){
+            float p = fract(phase + t * 0.09 - vUv.x);
+            float tail = exp(-p * 16.0);
+            float y = abs(vUv.y * 2.0 - 1.0);
+            float core = smoothstep(0.32, 0.1, y);
+            float halo = exp(-y * y * 5.0) * 0.4;
+            float a = (core + halo) * max(tail, max(hold * 0.75, 0.13)) * level;
+            gl_FragColor = vec4(mix(color, vec3(1.0, 0.93, 0.8), core * tail * 0.8), a);
+            #include <colorspace_fragment>
+          }`,
+      }),
+    );
+    const right = new Mesh(g.edgesRight, this.material);
+    right.position.z = -front;
+    this.add(right);
+  }
+  update(t: number, level: number, hold: number) {
+    const u = this.material.uniforms;
+    u.t!.value = t;
+    u.level!.value = level;
+    u.hold!.value = hold;
+    u.color!.value.set("#ff7a1a");
+    this.visible = level > 0.01;
+  }
+}
+
+/** Thickness of the glass in the hero, where the layers stand close together. */
+const THIN = 0.62;
+const PITCH = 0.3;
+
+/** The six layers, slightly apart, facing the headline and running off the right edge. */
 export class HeroModel implements Model {
   group = new Group();
   fit = 2.2;
-  fov = 30;
+  fov = 26;
   private body = new Group();
-  private materials = new GlassSet(0.5);
   private backdrop = new Backdrop(false);
+  private grid = new Grid();
   private plates: Plate[];
-  private glass: Mesh;
-  private metal = new Group();
-  private core = new Group();
+  private edges: Edges[];
+  private lit = Array.from({ length: PLATES }, () => 0);
+  private apex: Vector2;
   private intro = new Intro();
   private look = { x: 0, y: 0 };
 
   constructor(g: MarkGeometry) {
-    this.plates = Array.from({ length: PLATES }, (_, i) => {
-      const p = new Plate(g, i, i < PLATES - 1, this.materials);
-      const z = DEPTH / 2 - LID - (i + 1) * THICKNESS;
-      p.right.position.z = p.inner.position.z = z;
-      const tray = new Mesh(g.tray, this.materials.floor);
-      tray.position.z = z + 0.03;
-      tray.castShadow = tray.receiveShadow = true;
-      this.metal.add(p.right);
-      this.core.add(p.inner, tray);
+    this.plates = this.lit.map((_, i) => {
+      const p = new Plate(g, i, true, new GlassSet(0.2));
+      p.left.geometry = g.glassSlab;
+      p.left.scale.z = THIN;
+      p.left.position.z = -(SLAB * THIN - THICKNESS) / 2 + 0.01;
+      shadowless(p.left);
+      // The inserts and pins travel furthest: keep them inside the glass.
+      if (i === 3 || i === 4) p.inner.scale.z = 0.7;
+      this.body.add(p.group);
       return p;
     });
-    const lid = new Mesh(g.lidRight, this.materials.right);
-    lid.position.z = DEPTH / 2 - LID;
-    this.metal.add(lid);
-    this.glass = shadowless(new Mesh(g.glassBlock, this.materials.left));
-    this.glass.position.z = -DEPTH / 2;
-    this.body.add(this.metal, this.core, this.glass);
+    this.edges = this.plates.map((p, i) => {
+      const front = p.left.position.z + SLAB * THIN;
+      const e = new Edges(g, i * 0.17, front - THICKNESS);
+      e.position.z = front + 0.004;
+      p.group.add(e);
+      return e;
+    });
+    // The labels point at the left end of the orange frame's top edge.
+    const top = Math.max(...g.parts["leg-right"].map((p) => p.y));
+    const x = Math.min(...g.parts["leg-right"].filter((p) => top - p.y < 0.02).map((p) => p.x));
+    this.apex = new Vector2(x + 0.05, top);
+    this.grid.position.z = -PLATES * PITCH - 0.5;
+    this.body.add(this.grid);
     this.group.add(this.backdrop, this.body);
   }
 
   update(f: Frame) {
-    this.materials.set(f.dark);
-    this.plates.forEach((p) => p.update(f.t + p.index * 3));
     const i = this.intro.step(f.dt, f.still);
-    this.glass.position.x = this.core.position.x = -i * 0.5;
-    this.metal.position.x = i * 0.9;
-    this.look.x = damp(this.look.x, f.pointer.x, 3.5, f.dt);
-    this.look.y = damp(this.look.y, f.pointer.y, 3.5, f.dt);
-    const sway = f.still ? 0 : Math.sin(f.t * 0.32);
+    // Holds still while a label is in use, so the link never moves under the pointer.
+    if (f.active < 0) {
+      this.look.x = damp(this.look.x, f.pointer.x, 3.5, f.dt);
+      this.look.y = damp(this.look.y, f.pointer.y, 3.5, f.dt);
+    }
+    const any = Math.max(...this.lit);
+    let moving = false;
+    this.plates.forEach((p, k) => {
+      const target = k === f.active ? 1 : 0;
+      const w = (this.lit[k] = f.still ? target : damp(this.lit[k]!, target, 12, f.dt));
+      if (Math.abs(w - target) > 0.002) moving = true;
+      p.group.position.set(0, w * 0.03, -k * (PITCH + i * 0.45));
+      p.materials.set(f.dark, any - w, w);
+      p.update(f.t + k * 3);
+      this.edges[k]!.update(f.t, 1 - (any - w) * 0.8, w);
+    });
 
     const wide = f.aspect > 1;
-    // Wide: right of the headline, running off the right edge. Tall: below the text.
-    const x = wide ? f.width / 2 - 0.66 : 0.42;
-    const y = wide ? -0.27 : -f.height * 0.23;
-    this.body.position.set(x, y, 0);
-    this.body.scale.setScalar(wide ? 1.12 : 1.02);
-    this.body.rotation.set(0.12 + this.look.y * 0.06, 0.5 + sway * 0.08 + this.look.x * 0.14 + i * 0.5, -0.09);
+    const scale = wide ? 1.2 : 0.92;
+    // Wide: the front apex sits right of the headline and below the row of labels.
+    // Tall: the stack stands below the text.
+    const x = wide ? f.width * (0.185 + Math.max(0, 1.6 - f.aspect) * 0.25) : -0.25;
+    const top = wide ? f.height * (0.5 - Math.min(0.42, 300 / f.px)) : f.height * (0.5 - (f.clear + 34) / f.px);
+    this.body.scale.setScalar(scale);
+    this.body.position.set(x, top - this.apex.y * scale, 0);
+    this.body.rotation.set(0.13 + this.look.y * 0.04, -0.66 + this.look.x * 0.07 - i * 0.35, 0);
+    this.grid.update(f.dark, this.look.x * f.width * 0.6 + 0.6, -this.look.y * f.height * 0.5, 1 - i);
 
-    const glow = this.backdrop.update(f, x / f.width + 0.5, y / f.height + 0.52, wide ? 0.62 : 0.4);
-    return !f.still || glow;
+    const glow = this.backdrop.update(f, wide ? 0.72 : 0.6, wide ? 0.56 : 0.34, wide ? 0.72 : 0.42);
+    return !f.still || moving || glow;
+  }
+  anchor(k: number, out: Vector3) {
+    return this.plates[k]!.group.localToWorld(out.set(this.apex.x, this.apex.y - 0.012, THICKNESS));
   }
   dispose() {
-    this.materials.dispose();
     this.plates.forEach((p) => p.dispose());
+    this.edges.forEach((e) => e.material.dispose());
+    this.grid.geometry.dispose();
+    this.grid.material.dispose();
     this.backdrop.geometry.dispose();
     this.backdrop.material.dispose();
   }
@@ -207,8 +333,15 @@ export class ServicesModel implements Model {
   private plates: Plate[];
   private focus = Array.from({ length: PLATES }, (_, i): number => (i === 0 ? 1 : 0));
   private clock = this.focus.map((_, i) => i * 3 + 2);
+  private grid = new Grid();
+  private edges: Edges[];
 
-  constructor(g: MarkGeometry) {
+  /** compact: for menus and phones. The active plate is centered and fills the slot. */
+  constructor(
+    g: MarkGeometry,
+    private compact?: "page" | "menu",
+  ) {
+    if (compact) this.fit = 2.55;
     this.plates = this.focus.map((_, i) => {
       const p = new Plate(g, i, true, new GlassSet(0.22));
       p.left.geometry = g.glassSlab;
@@ -219,15 +352,26 @@ export class ServicesModel implements Model {
       this.body.add(p.group);
       return p;
     });
-    this.group.add(this.backdrop, this.body);
+    this.edges = this.plates.map((p, i) => {
+      const front = p.left.position.z + SLAB;
+      const e = new Edges(g, i * 0.17, front - THICKNESS);
+      e.position.z = front + 0.004;
+      p.group.add(e);
+      return e;
+    });
+    this.grid.position.set(0, 0, -2.6);
+    this.grid.rotation.set(0.14, 0.42, 0);
+    this.group.add(this.backdrop, this.grid, this.body);
   }
 
   update(f: Frame) {
     let moving = false;
     const row = new Quaternion().setFromEuler(new Euler(0.16, 0.95, 0));
     const face = new Quaternion().setFromEuler(new Euler(0.14, 0.5 + (f.still ? 0 : Math.sin(f.t * 0.35) * 0.07), 0));
-    const wide = f.aspect > 1;
-    this.body.position.set(wide ? -f.width * 0.17 : 0.1, wide ? -0.32 : 0, 0);
+    const wide = !this.compact;
+    this.body.position.set(wide ? -f.width * 0.165 : 0.16, wide ? -0.4 : 0, 0);
+    this.body.scale.setScalar(wide ? Math.min(1, f.aspect / 1.6) : 1);
+    this.grid.update(f.dark, this.body.position.x + 1.4, 0.4, 0.75);
 
     this.plates.forEach((p, k) => {
       const target = k === f.active ? 1 : 0;
@@ -241,12 +385,16 @@ export class ServicesModel implements Model {
       p.materials.set(f.dark, 1 - e);
       if (!f.still) this.clock[k]! += f.dt * (0.12 + 0.88 * e);
       p.update(this.clock[k]!);
+      this.edges[k]!.update(f.t, e, 0);
     });
-    const glow = this.backdrop.update(f, wide ? 0.34 : 0.5, 0.5, wide ? 0.62 : 0.6);
+    const glow = this.backdrop.update(f, wide ? 0.34 : 0.5, 0.5, wide ? 0.62 : 0.6, this.compact === "menu");
     return !f.still || moving || glow;
   }
   dispose() {
     this.plates.forEach((p) => p.dispose());
+    this.edges.forEach((e) => e.material.dispose());
+    this.grid.geometry.dispose();
+    this.grid.material.dispose();
     this.backdrop.geometry.dispose();
     this.backdrop.material.dispose();
   }

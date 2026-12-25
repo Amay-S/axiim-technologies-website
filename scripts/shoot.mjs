@@ -22,9 +22,9 @@ await Promise.all(
     for (let j; (j = jobs.shift());) {
       const page = await browser.newPage({
         viewport: { width: j.w, height: tall || (j.w < 700 ? 844 : 900) },
-        colorScheme: j.t,
         reducedMotion: fold ? "no-preference" : "reduce",
       });
+      await page.addInitScript((t) => localStorage.setItem("axiim-theme", t), j.t);
       page.on("pageerror", (e) => console.log("PAGE ERROR", j.p, e.message));
       page.on("console", (m) => m.type() === "error" && console.log("CONSOLE", j.p, m.text().slice(0, 300)));
       await page.goto(base + j.p, { waitUntil: "load" });

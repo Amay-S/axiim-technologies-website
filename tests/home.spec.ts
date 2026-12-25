@@ -1,7 +1,8 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import sharp from "sharp";
 
-/** Allows 3D in test browsers that have no GPU, so the pinned layout is used. */
+/** Allows 3D in test browsers that have no GPU, so the live scenes are used. */
 const allowSoftware3D = (page: Page) =>
   page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
@@ -10,25 +11,49 @@ const allowSoftware3D = (page: Page) =>
     } as never;
   });
 
-test("services follow the scroll and can be reached by keyboard", async ({ page }) => {
+test("services fit one screen and switch by mouse, click and arrow keys", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const section = page.locator("#services");
+  expect((await section.boundingBox())!.height).toBeLessThanOrEqual(900);
+  const name = (n: string) => section.getByRole("button", { name: n });
+  const panel = (slug: string) => page.locator(`#panel-${slug}`);
+  await expect(name("Product engineering")).toHaveAttribute("aria-expanded", "true");
+  await expect(panel("product-engineering")).toBeVisible();
+  await expect(panel("data-ai")).toBeHidden();
+  await name("Data & AI").hover();
+  await expect(panel("data-ai")).toBeVisible({ timeout: 500 });
+  await expect(panel("product-engineering")).toBeHidden();
+  await name("Data & AI").click();
+  await page.keyboard.press("ArrowDown");
+  await expect(name("Staff augmentation")).toBeFocused();
+  await expect(panel("staff-augmentation")).toBeVisible();
+  await page.keyboard.press("End");
+  await expect(panel("support-maintenance")).toBeVisible();
+});
+
+test("services are an accordion on phones", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const button = page.locator("#services").getByRole("button", { name: "Cloud & DevOps" });
+  await button.click();
+  await expect(page.locator("#panel-cloud-devops")).toBeVisible();
+  await expect(page.locator("#panel-product-engineering")).toBeHidden();
+  await button.click();
+  await expect(page.locator("#panel-cloud-devops")).toBeHidden();
+});
+
+test("hero labels point at the layers and link to the services", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await allowSoftware3D(page);
   await page.goto("/");
-  await page.waitForSelector("html[data-gl]", { timeout: 25_000 });
-  const track = page.locator(".services-track");
-  const row = (i: number) => page.locator(`[data-service="${i}"]`);
-  for (const i of [0, 3, 5]) {
-    await track.evaluate((el, i) => {
-      const top = el.getBoundingClientRect().top + scrollY;
-      scrollTo(0, top + ((i + 0.5) / 6) * ((el as HTMLElement).offsetHeight - innerHeight));
-    }, i);
-    await expect(row(i)).toHaveAttribute("data-active", "true");
-    await expect(row(i).locator(".service-body p").first()).toBeInViewport();
-  }
-  await row(1).getByRole("link").first().focus();
-  await page.keyboard.press("Shift+Tab");
-  await page.keyboard.press("Tab");
-  await expect(row(1)).toHaveAttribute("data-active", "true");
+  await expect(page.locator("[data-layer][data-ready]")).toHaveCount(6, { timeout: 30_000 });
+  // Once the layers have settled, every label is fully on screen.
+  const rightmost = () =>
+    page.locator("[data-layer] a").evaluateAll((all) => Math.max(...all.map((a) => a.getBoundingClientRect().right)));
+  await expect.poll(rightmost).toBeLessThanOrEqual(1440);
+  await page.locator("[data-layer='3'] a").click();
+  await expect(page).toHaveURL(/\/services\/data-ai$/);
 });
 
 test("skip link moves focus to the content", async ({ page }) => {
@@ -45,15 +70,32 @@ test("the object is drawn after a long scroll jump", async ({ page }) => {
   await allowSoftware3D(page);
   await page.goto("/");
   await page.waitForSelector("html[data-gl=on]", { timeout: 40_000 });
-  // The right-hand side holds nothing but the object, so a flat color means it is missing.
-  const spread = async () => {
-    const png = await page.screenshot({ clip: { x: 620, y: 150, width: 400, height: 400 } });
+  // Each area holds nothing but the object, so a flat color means it is missing.
+  const spread = async (x: number, y: number) => {
+    const png = await page.screenshot({ clip: { x, y, width: 300, height: 250 } });
     return Math.max(...(await sharp(png).stats()).channels.map((c) => c.stdev));
   };
-  for (const [selector, at] of [[".services-track", 0.45], ["#principles", 0.3], [".services-track", 0.2], ["#hero", 0]] as const) {
-    await page.locator(selector).evaluate((el, at) => {
-      scrollTo(0, el.getBoundingClientRect().top + scrollY + (el as HTMLElement).offsetHeight * at);
-    }, at);
-    await expect.poll(spread, { message: `${selector} at ${at}`, timeout: 10_000 }).toBeGreaterThan(8);
+  for (const [selector, x, y] of [["#services", 60, 330], ["#hero", 760, 330], ["#services", 60, 330]] as const) {
+    await page.locator(selector).evaluate((el) => scrollTo(0, el.getBoundingClientRect().top + scrollY - 68));
+    await expect.poll(() => spread(x, y), { message: selector, timeout: 10_000 }).toBeGreaterThan(8);
   }
 });
+
+for (const theme of ["light", "dark"] as const)
+  test(`hero labels and services panel pass axe in ${theme}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript((t) => localStorage.setItem("axiim-theme", t), theme);
+    await page.goto("/");
+    await expect(page.locator("[data-layer][data-ready]")).toHaveCount(6, { timeout: 15_000 });
+    const check = async (state: string) => {
+      await page.waitForTimeout(700); // fades finish
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`), state).toEqual([]);
+    };
+    await check("settled");
+    await page.locator("[data-layer='2'] a").focus();
+    await check("one layer lit");
+    await page.getByRole("button", { name: "Services" }).press("Enter");
+    await expect(page.locator("#services-menu")).toBeVisible();
+    await check("panel open");
+  });

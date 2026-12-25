@@ -2,6 +2,7 @@ import {
   BufferGeometry,
   CylinderGeometry,
   ExtrudeGeometry,
+  Float32BufferAttribute,
   LatheGeometry,
   Path,
   Shape,
@@ -42,6 +43,9 @@ export type MarkGeometry = {
   glassSlab: BufferGeometry;
   /** Thin metal trays that show inside the glass. */
   tray: BufferGeometry;
+  /** Flat ribbon along the outline of every part. uv.x runs along it, uv.y across. */
+  edgesLeft: BufferGeometry;
+  edgesRight: BufferGeometry;
 };
 
 const cross = (a: Vector2, b: Vector2) => a.x * b.y - a.y * b.x;
@@ -108,6 +112,38 @@ const merge = (list: BufferGeometry[]) => {
   return g;
 };
 
+const EDGE = 0.026;
+function ribbon(poly: Poly) {
+  const outer = inset(poly, -EDGE / 2 + 0.012);
+  const inner = inset(poly, EDGE / 2 + 0.012);
+  const total = poly.reduce((a, p, i) => a + p.distanceTo(poly[(i + 1) % poly.length]!), 0);
+  const position: number[] = [];
+  const uv: number[] = [];
+  let run = 0;
+  poly.forEach((p, i) => {
+    const j = (i + 1) % poly.length;
+    const u0 = run / total;
+    run += p.distanceTo(poly[j]!);
+    const u1 = run / total;
+    const [a, b, d, e] = [outer[i]!, outer[j]!, inner[j]!, inner[i]!];
+    for (const [v, x, y] of [
+      [a, u0, 0],
+      [b, u1, 0],
+      [d, u1, 1],
+      [a, u0, 0],
+      [d, u1, 1],
+      [e, u0, 1],
+    ] as const) {
+      position.push(v.x, v.y, 0);
+      uv.push(x, y);
+    }
+  });
+  const g = new BufferGeometry();
+  g.setAttribute("position", new Float32BufferAttribute(position, 3));
+  g.setAttribute("uv", new Float32BufferAttribute(uv, 2));
+  return g;
+}
+
 let cached: Promise<MarkGeometry> | undefined;
 
 /** Builds the object from the supplied logo file. The result is shared by every scene. */
@@ -149,6 +185,8 @@ function build(svg: string): MarkGeometry {
     glassBlock: merge(L.map((p) => solid(p, DEPTH, 0.03, 0.22))),
     glassSlab: merge(L.map((p) => solid(p, SLAB, 0.022, 0.22))),
     tray: merge(L.map((p) => extrude(new Shape(inset(p, WALL + 0.004)), 0.02, 0.004))),
+    edgesLeft: merge(L.map(ribbon)),
+    edgesRight: merge(R.map(ribbon)),
   };
 }
 
