@@ -93,7 +93,11 @@ export function Header() {
             <Link href="/" onClick={close} aria-label={`${site.name}, home`} className="flex min-h-11 items-center">
               <Logo variant="compact" className="h-9" />
             </Link>
-            <button type="button" onClick={close} className="-mr-3 inline-flex min-h-11 items-center gap-2.5 px-3 font-medium">
+            <button
+              type="button"
+              onClick={close}
+              className="-mr-3 inline-flex min-h-11 items-center gap-2.5 px-3 font-medium"
+            >
               Close
               <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
                 <path d="m1 1 14 14M15 1 1 15" stroke="currentColor" strokeWidth="2" />

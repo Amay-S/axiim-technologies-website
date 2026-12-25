@@ -5,8 +5,20 @@ export function Logo({ variant, className = "" }: { variant: "horizontal" | "com
   const [w, h] = variant === "horizontal" ? [929, 120] : [365, 120];
   return (
     <>
-      <img src={`/brand/logo-${variant}.svg`} alt="" width={w} height={h} className={`only-light w-auto ${className}`} />
-      <img src={`/brand/logo-${variant}-on-dark.svg`} alt="" width={w} height={h} className={`only-dark w-auto ${className}`} />
+      <img
+        src={`/brand/logo-${variant}.svg`}
+        alt=""
+        width={w}
+        height={h}
+        className={`only-light w-auto ${className}`}
+      />
+      <img
+        src={`/brand/logo-${variant}-on-dark.svg`}
+        alt=""
+        width={w}
+        height={h}
+        className={`only-dark w-auto ${className}`}
+      />
     </>
   );
 }

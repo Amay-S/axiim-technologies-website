@@ -22,8 +22,8 @@ export default function AboutPage() {
         <h2 className="type-sub lg:col-span-4">Our story</h2>
         <div className="type-lead max-w-[56ch] space-y-5 lg:col-span-8">
           <p>
-            Axiim Technologies was founded in {site.founded} to give product teams an engineering partner they could rely
-            on. We are a product engineering consultancy with offices in Toronto, Vancouver and Phoenix.
+            Axiim Technologies was founded in {site.founded} to give product teams an engineering partner they could
+            rely on. We are a product engineering consultancy with offices in Toronto, Vancouver and Phoenix.
           </p>
           <p className="text-muted">
             We work across product, platform, design and data. That means we can help shape a first prototype, build the
@@ -58,9 +58,18 @@ export default function AboutPage() {
         <h2 className="type-section">Team</h2>
         <ul className="mt-10 grid gap-x-8 gap-y-10 lg:grid-cols-2">
           {team.map((m) => (
-            <li key={m.name} className="grid grid-cols-[6rem_1fr] gap-6 border-t border-line pt-7 sm:grid-cols-[9rem_1fr]">
+            <li
+              key={m.name}
+              className="grid grid-cols-[6rem_1fr] gap-6 border-t border-line pt-7 sm:grid-cols-[9rem_1fr]"
+            >
               {m.photo ? (
-                <img src={m.photo} alt={m.name} width={288} height={288} className="aspect-square w-full rounded-sm object-cover" />
+                <img
+                  src={m.photo}
+                  alt={m.name}
+                  width={288}
+                  height={288}
+                  className="aspect-square w-full rounded-sm object-cover"
+                />
               ) : (
                 <span
                   aria-hidden="true"

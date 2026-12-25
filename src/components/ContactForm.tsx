@@ -17,7 +17,11 @@ import {
 const noop = () => () => {};
 
 export function ContactForm({ services }: { services: { slug: string; title: string }[] }) {
-  const hydrated = useSyncExternalStore(noop, () => true, () => false);
+  const hydrated = useSyncExternalStore(
+    noop,
+    () => true,
+    () => false,
+  );
   // Without JavaScript the browser posts straight to the server action and this state
   // comes back with the page. With JavaScript, `result` is used instead.
   const [posted, formAction] = useActionState(sendMessage, { status: "idle" } as ContactState);
@@ -77,8 +81,8 @@ export function ContactForm({ services }: { services: { slug: string; title: str
           Thanks. Your message is on its way.
         </h2>
         <p className="type-lead measure mt-4 text-muted">
-          A person on our team will read it and reply within 1 business day. We have also sent a short confirmation to your
-          email.
+          A person on our team will read it and reply within 1 business day. We have also sent a short confirmation to
+          your email.
         </p>
         <button type="button" className="button button-secondary mt-8" onClick={() => setResult({ status: "idle" })}>
           Send another message
@@ -97,7 +101,12 @@ export function ContactForm({ services }: { services: { slug: string; title: str
   });
 
   return (
-    <form action={formAction} onSubmit={submit} noValidate={hydrated} className="mt-12 grid gap-x-6 gap-y-7 sm:grid-cols-2">
+    <form
+      action={formAction}
+      onSubmit={submit}
+      noValidate={hydrated}
+      className="mt-12 grid gap-x-6 gap-y-7 sm:grid-cols-2"
+    >
       <Field name="name" label="Name" error={error("name")}>
         <input type="text" autoComplete="name" required {...control("name")} />
       </Field>
@@ -117,7 +126,14 @@ export function ContactForm({ services }: { services: { slug: string; title: str
             ))}
             <option value={NOT_SURE}>Not sure yet</option>
           </select>
-          <svg className="pointer-events-none absolute top-1/2 right-4 -mt-1" width="12" height="8" viewBox="0 0 12 8" fill="none" aria-hidden="true">
+          <svg
+            className="pointer-events-none absolute top-1/2 right-4 -mt-1"
+            width="12"
+            height="8"
+            viewBox="0 0 12 8"
+            fill="none"
+            aria-hidden="true"
+          >
             <path d="m1 1 5 5 5-5" stroke="currentColor" strokeWidth="2" />
           </svg>
         </span>
@@ -138,11 +154,13 @@ export function ContactForm({ services }: { services: { slug: string; title: str
           {(state.status === "failed" || state.status === "limited") && (
             <div className="mb-6 border-l-4 border-danger bg-surface p-5">
               <p className="font-bold text-danger">
-                {state.status === "limited" ? "That is a lot of messages in a short time." : "Your message did not send."}
+                {state.status === "limited"
+                  ? "That is a lot of messages in a short time."
+                  : "Your message did not send."}
               </p>
               <p className="mt-1">
-                What you typed is still here. {state.status === "limited" ? "Wait a few minutes and try again" : "Try again"}, or
-                email{" "}
+                What you typed is still here.{" "}
+                {state.status === "limited" ? "Wait a few minutes and try again" : "Try again"}, or email{" "}
                 <a className="text-link" href={`mailto:${site.email}`}>
                   {site.email}
                 </a>{" "}
@@ -156,7 +174,11 @@ export function ContactForm({ services }: { services: { slug: string; title: str
             </div>
           )}
         </div>
-        <button type="submit" className="button button-primary w-full sm:w-auto sm:min-w-52" aria-disabled={isSubmitting}>
+        <button
+          type="submit"
+          className="button button-primary w-full sm:w-auto sm:min-w-52"
+          aria-disabled={isSubmitting}
+        >
           {isSubmitting ? "Sending…" : "Send message"}
         </button>
         <span className="sr-only" role="status">

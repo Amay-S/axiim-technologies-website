@@ -16,13 +16,13 @@ export default function Terms() {
   return (
     <LegalPage title="Terms" updated="December 24, 2026">
       <p>
-        These terms cover your use of this website. If you hire {site.name} (“Axiim”, “we”), that work is covered by a separate
-        written agreement.
+        These terms cover your use of this website. If you hire {site.name} (“Axiim”, “we”), that work is covered by a
+        separate written agreement.
       </p>
       <h2>Using the site</h2>
       <p>
-        You are welcome to browse the site and contact us through it. Please do not try to disrupt it, gain access to parts you
-        are not meant to reach, or use it to send spam or unlawful material.
+        You are welcome to browse the site and contact us through it. Please do not try to disrupt it, gain access to
+        parts you are not meant to reach, or use it to send spam or unlawful material.
       </p>
       <h2>Information on the site</h2>
       <p>
@@ -31,8 +31,8 @@ export default function Terms() {
       </p>
       <h2>Our content</h2>
       <p>
-        The text, design, code, logos and images here belong to Axiim or are used with permission. You may share links and short
-        excerpts with credit. Please ask before using anything else.
+        The text, design, code, logos and images here belong to Axiim or are used with permission. You may share links
+        and short excerpts with credit. Please ask before using anything else.
       </p>
       <h2>Messages you send</h2>
       <p>
@@ -43,8 +43,8 @@ export default function Terms() {
       <p>We are not responsible for the content or practices of other websites we link to.</p>
       <h2>Liability</h2>
       <p>
-        The site is provided as is. To the extent the law allows, we are not liable for losses that result from using it or from
-        being unable to use it.
+        The site is provided as is. To the extent the law allows, we are not liable for losses that result from using it
+        or from being unable to use it.
       </p>
       <h2>Contact</h2>
       <p>

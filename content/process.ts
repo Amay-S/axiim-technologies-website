@@ -60,6 +60,12 @@ export const engagements = [
 
 export const afterYouWrite = [
   { title: "We read it", body: "Your message goes to a person on our team. You will hear back within 1 business day." },
-  { title: "We talk", body: "A short call to understand what you are building, what is in the way and when it matters." },
-  { title: "You get a clear next step", body: "A suggested way to start. If we are not the right fit, we will say so." },
+  {
+    title: "We talk",
+    body: "A short call to understand what you are building, what is in the way and when it matters.",
+  },
+  {
+    title: "You get a clear next step",
+    body: "A suggested way to start. If we are not the right fit, we will say so.",
+  },
 ] as const;

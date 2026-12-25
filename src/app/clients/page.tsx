@@ -38,7 +38,10 @@ export default function ClientsPage() {
           <h2 className="type-section">Industries we serve</h2>
           <ul className="mt-12 grid gap-x-10 gap-y-14 sm:grid-cols-2 lg:grid-cols-6">
             {industries.map((i, n) => (
-              <li key={i.name} className={n < 2 ? "lg:col-span-3" : n < 5 ? "lg:col-span-2" : "sm:col-span-2 lg:col-span-6"}>
+              <li
+                key={i.name}
+                className={n < 2 ? "lg:col-span-3" : n < 5 ? "lg:col-span-2" : "sm:col-span-2 lg:col-span-6"}
+              >
                 <div className={n === 5 ? "grid items-center gap-x-10 lg:grid-cols-2" : ""}>
                   <SceneSlot
                     scene={{ kind: "case", name: i.illustration }}

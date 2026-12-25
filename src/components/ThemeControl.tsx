@@ -17,7 +17,13 @@ export function ThemeSelect() {
   return (
     <label className="relative flex items-center text-base text-muted hover:text-text">
       <span className="sr-only">Color theme</span>
-      <svg className="pointer-events-none absolute left-2.5" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <svg
+        className="pointer-events-none absolute left-2.5"
+        width="18"
+        height="18"
+        viewBox="0 0 18 18"
+        aria-hidden="true"
+      >
         <circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" strokeWidth="1.75" />
         <path d="M9 2a7 7 0 0 1 0 14Z" fill="currentColor" />
       </svg>
@@ -32,7 +38,14 @@ export function ThemeSelect() {
           </option>
         ))}
       </select>
-      <svg className="pointer-events-none absolute right-2" width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
+      <svg
+        className="pointer-events-none absolute right-2"
+        width="10"
+        height="10"
+        viewBox="0 0 10 10"
+        fill="none"
+        aria-hidden="true"
+      >
         <path d="m1 3 4 4 4-4" stroke="currentColor" strokeWidth="1.75" />
       </svg>
     </label>

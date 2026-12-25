@@ -25,7 +25,11 @@ export default function ContactPage() {
           <ContactForm services={services.map(({ slug, title }) => ({ slug, title }))} />
         </div>
         <aside aria-label="Contact details" className="lg:col-span-4 lg:col-start-9">
-          <SceneSlot scene={{ kind: "mark" }} still="mark" className="mb-6 -ml-4 hidden aspect-square w-44 lg:block" />
+          <SceneSlot
+            scene={{ kind: "mark", calm: true }}
+            still="mark"
+            className="mb-6 -ml-4 hidden aspect-square w-44 lg:block"
+          />
           <dl>
             <div className="border-t border-line py-5">
               <dt className="font-bold">Email</dt>

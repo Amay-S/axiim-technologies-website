@@ -3,7 +3,8 @@ import { nav, site } from "@content/site";
 import { services } from "@content/services";
 import { Logo } from "./Logo";
 
-const link = "inline-flex min-h-11 items-center text-muted underline-offset-4 hover:text-text hover:underline sm:min-h-9";
+const link =
+  "inline-flex min-h-11 items-center text-muted underline-offset-4 hover:text-text hover:underline sm:min-h-9";
 
 export function Footer() {
   return (
@@ -13,7 +14,9 @@ export function Footer() {
           <Link href="/" aria-label={`${site.name}, home`} className="inline-flex min-h-11 items-center">
             <Logo variant="horizontal" className="h-8" />
           </Link>
-          <p className="mt-4 max-w-[30ch] text-muted">{site.tagline}, since {site.founded}.</p>
+          <p className="mt-4 max-w-[30ch] text-muted">
+            {site.tagline}, since {site.founded}.
+          </p>
         </div>
         <nav aria-label="Pages" className="lg:col-span-2">
           <h2 className="type-item mb-2">Company</h2>

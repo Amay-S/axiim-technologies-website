@@ -29,11 +29,7 @@ export default function NotFound() {
           </ButtonLink>
         </div>
       </div>
-      <SceneSlot
-        scene={{ kind: "exploded" }}
-        still="exploded"
-        className="aspect-4/3 w-full lg:col-span-6"
-      />
+      <SceneSlot scene={{ kind: "exploded" }} still="exploded" className="aspect-4/3 w-full lg:col-span-6" />
     </div>
   );
 }

@@ -34,7 +34,9 @@ export async function sendMessage(_: ContactState, form: FormData): Promise<Cont
   const from = process.env.CONTACT_FROM || "Axiim Technologies <website@axiimtechnologies.com>";
   const to = process.env.CONTACT_TO || site.email;
   if (!key) {
-    console.error("\n[contact] RESEND_API_KEY is not set, so NO EMAIL WAS SENT. Add it to .env.local. See .env.example.\n");
+    console.error(
+      "\n[contact] RESEND_API_KEY is not set, so NO EMAIL WAS SENT. Add it to .env.local. See .env.example.\n",
+    );
     return failed(values, "RESEND_API_KEY is not set. Copy .env.example to .env.local and add a key.");
   }
 

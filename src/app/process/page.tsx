@@ -20,15 +20,11 @@ export default function ProcessPage() {
         <div className="lg:col-span-7">
           <h1 className="type-title max-w-[13ch]">You always know what happens next.</h1>
           <p className="type-lead mt-7 max-w-[50ch] text-muted">
-            Every engagement follows the same five stages. How long each one takes depends on what you are building, and we
-            agree on that before we start.
+            Every engagement follows the same five stages. How long each one takes depends on what you are building, and
+            we agree on that before we start.
           </p>
         </div>
-        <SceneSlot
-          scene={{ kind: "exploded" }}
-          still="exploded"
-          className="aspect-4/3 w-full lg:col-span-5"
-        />
+        <SceneSlot scene={{ kind: "exploded" }} still="exploded" className="aspect-4/3 w-full lg:col-span-5" />
       </header>
 
       <section className="border-y border-line bg-surface">
@@ -36,7 +32,10 @@ export default function ProcessPage() {
           <h2 className="type-section">The engagement</h2>
           <ol className="mt-14">
             {stages.map((s, i) => (
-              <li key={s.title} className="relative grid grid-cols-[2.75rem_1fr] gap-x-5 pb-14 last:pb-0 sm:grid-cols-[3.5rem_1fr] sm:gap-x-8">
+              <li
+                key={s.title}
+                className="relative grid grid-cols-[2.75rem_1fr] gap-x-5 pb-14 last:pb-0 sm:grid-cols-[3.5rem_1fr] sm:gap-x-8"
+              >
                 <span
                   aria-hidden="true"
                   className="absolute top-2 left-[1.3125rem] w-px bg-field sm:left-[1.6875rem]"

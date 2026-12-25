@@ -11,6 +11,7 @@ const widths = opt("w", "1440,390").split(",").map(Number);
 const themes = opt("theme", "light,dark").split(",");
 const wait = Number(opt("wait", 400));
 const fold = flag("fold");
+const tall = Number(opt("tall", 0)); // One tall viewport, so the shared canvas covers the whole page.
 const paths = args.length ? args : ["/"];
 await mkdir(".screenshots", { recursive: true });
 
@@ -18,9 +19,9 @@ const browser = await chromium.launch({ channel: "chromium", args: ["--use-angle
 const jobs = paths.flatMap((p) => widths.flatMap((w) => themes.map((t) => ({ p, w, t }))));
 await Promise.all(
   Array.from({ length: 4 }, async () => {
-    for (let j; (j = jobs.shift()); ) {
+    for (let j; (j = jobs.shift());) {
       const page = await browser.newPage({
-        viewport: { width: j.w, height: j.w < 700 ? 844 : 900 },
+        viewport: { width: j.w, height: tall || (j.w < 700 ? 844 : 900) },
         colorScheme: j.t,
         reducedMotion: fold ? "no-preference" : "reduce",
       });
@@ -31,7 +32,7 @@ await Promise.all(
       const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       if (over > 0) console.log("OVERFLOW", j.p, j.w, over);
       const name = `${j.p === "/" ? "home" : j.p.slice(1).replaceAll("/", "_")}-${j.w}-${j.t}`;
-      await page.screenshot({ path: `.screenshots/${name}.png`, fullPage: !fold });
+      await page.screenshot({ path: `.screenshots/${name}.png`, fullPage: !fold && !tall });
       await page.close();
     }
   }),

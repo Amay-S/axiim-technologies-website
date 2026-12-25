@@ -20,7 +20,10 @@ export default function Home() {
     <>
       <StageDriver />
 
-      <section id="hero" className="wrap grid items-center gap-x-8 pb-12 lg:min-h-[calc(100svh-var(--header))] lg:grid-cols-12 lg:pb-16">
+      <section
+        id="hero"
+        className="wrap grid items-center gap-x-8 pb-12 lg:min-h-[calc(100svh-var(--header))] lg:grid-cols-12 lg:pb-16"
+      >
         <div className="relative z-2 pt-10 sm:pt-16 lg:col-span-7 lg:pt-0">
           <h1 className="type-hero max-w-[11ch]">{site.headline}</h1>
           <p className="type-lead mt-7 max-w-[46ch] text-muted">{site.subline}</p>
@@ -45,7 +48,9 @@ export default function Home() {
 
       <section id="trust" className="wrap grid gap-x-8 pt-12 pb-[clamp(5rem,3rem+7vw,10rem)] lg:grid-cols-12">
         <div className="relative z-2 lg:col-span-7">
-          <h2 className="type-section">{hasApprovedWork ? site.trustLine : `Engineering digital products since ${site.founded}.`}</h2>
+          <h2 className="type-section">
+            {hasApprovedWork ? site.trustLine : `Engineering digital products since ${site.founded}.`}
+          </h2>
           <p className="type-lead measure mt-6 text-muted">{site.whatWeDo}</p>
           <h3 className="type-item mt-12">Industries we serve</h3>
           <ul className="mt-4 grid sm:grid-cols-2 sm:gap-x-8">
@@ -63,52 +68,52 @@ export default function Home() {
         <div className="services-track">
           <div className="services-pin">
             <div className="wrap grid gap-x-8 lg:grid-cols-12">
-              <div className="slot-only lg:col-span-12">
-                <h2 className="type-section max-w-[16ch] pb-10" id="services-title">
+              <div className="services-list relative z-2 col-span-full">
+                <h2 className="services-title type-section max-w-[16ch] pb-10" id="services-title">
                   Six services, one engineering team.
                 </h2>
-              </div>
-              <ul className="services-list relative z-2 col-span-full" data-services>
-                {services.map((s, i) => (
-                  <li
-                    key={s.slug}
-                    data-service={i}
-                    data-active={i === 0}
-                    className="service-row grid grid-cols-1 items-center gap-x-10 border-t border-line py-10 sm:grid-cols-[minmax(0,14rem)_1fr]"
-                  >
-                    <SceneSlot
-                      scene={{ kind: "plate", index: i }}
-                      still={`plate-${s.slug}`}
-                      className="slot-only aspect-square w-full max-w-56"
-                    />
-                    <div>
-                      <h3>
-                        <Link
-                          href={`/services/${s.slug}`}
-                          className="service-name type-section inline-flex min-h-11 items-center"
-                        >
-                          {s.title}
-                        </Link>
-                      </h3>
-                      <div className="service-body">
-                        <div>
-                          <p className="mt-2 max-w-[48ch] text-muted">{s.summary}</p>
-                          <p className="mt-3 pb-4">
-                            <Link
-                              href={`/services/${s.slug}`}
-                              tabIndex={-1}
-                              aria-hidden="true"
-                              className="group inline-flex min-h-11 items-center gap-2 font-medium text-link"
-                            >
-                              How we approach it <Arrow />
-                            </Link>
-                          </p>
+                <ul>
+                  {services.map((s, i) => (
+                    <li
+                      key={s.slug}
+                      data-service={i}
+                      data-active={i === 0}
+                      className="service-row grid grid-cols-1 items-center gap-x-10 border-t border-line py-10 sm:grid-cols-[minmax(0,14rem)_1fr]"
+                    >
+                      <SceneSlot
+                        scene={{ kind: "plate", index: i }}
+                        still={`plate-${s.slug}`}
+                        className="slot-only aspect-square w-full max-w-56"
+                      />
+                      <div>
+                        <h3>
+                          <Link
+                            href={`/services/${s.slug}`}
+                            className="service-name type-section inline-flex min-h-11 items-center"
+                          >
+                            {s.title}
+                          </Link>
+                        </h3>
+                        <div className="service-body">
+                          <div>
+                            <p className="mt-2 max-w-[48ch] text-muted">{s.summary}</p>
+                            <p className="mt-3 pb-4">
+                              <Link
+                                href={`/services/${s.slug}`}
+                                tabIndex={-1}
+                                aria-hidden="true"
+                                className="group inline-flex min-h-11 items-center gap-2 font-medium text-link"
+                              >
+                                How we approach it <Arrow />
+                              </Link>
+                            </p>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+                    </li>
+                  ))}
+                </ul>
+              </div>
               <div data-anchor="services" className="stage-only col-span-7 h-full min-h-[70vh]" />
             </div>
           </div>
@@ -116,24 +121,25 @@ export default function Home() {
       </section>
 
       <section id="work" className="relative z-2 border-y border-line bg-surface">
-        <div className="wrap section">
-          {hasApprovedWork ? <Work /> : <Industries />}
-        </div>
+        <div className="wrap section">{hasApprovedWork ? <Work /> : <Industries />}</div>
       </section>
 
-      <section id="principles" className="wrap grid gap-x-8 pt-[clamp(5rem,3.5rem+6vw,9.5rem)] pb-[clamp(3rem,2rem+5vw,8rem)] lg:grid-cols-12">
-        <div className="lg:col-span-5">
-          <div className="lg:sticky lg:top-24">
-            <h2 className="type-section relative z-2">How we work</h2>
-            <div data-anchor="principles" className="stage-only mt-6 aspect-square max-h-[60vh] w-full" />
+      <section
+        id="principles"
+        className="wrap grid gap-x-8 pt-[clamp(5rem,3.5rem+6vw,9.5rem)] pb-[clamp(3rem,2rem+5vw,8rem)] lg:grid-cols-12"
+      >
+        <h2 className="type-section relative z-2 lg:col-span-6">How we work</h2>
+        <div className="lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1">
+          <div className="lg:sticky lg:top-[14vh]">
+            <div data-anchor="principles" className="stage-only aspect-square max-h-[70vh] w-full" />
             <SceneSlot
               scene={{ kind: "plate", index: 0 }}
               still="plate-product-engineering"
-              className="slot-only mt-6 aspect-square w-full max-w-72 lg:max-w-md"
+              className="slot-only mt-6 aspect-square w-full max-w-72 lg:max-w-none"
             />
           </div>
         </div>
-        <div className="relative z-2 mt-6 lg:col-span-6 lg:col-start-7 lg:mt-0">
+        <div className="relative z-2 mt-6 lg:col-span-6 lg:row-start-2 lg:mt-10">
           <ul>
             {principles.map((p, i) => (
               <li
@@ -187,8 +193,22 @@ export default function Home() {
 function CaseStill({ name }: { name: string }) {
   return (
     <>
-      <img src={`/stills/case-${name}-light.webp`} alt="" width={800} height={600} loading="lazy" className="only-light w-full" />
-      <img src={`/stills/case-${name}-dark.webp`} alt="" width={800} height={600} loading="lazy" className="only-dark w-full" />
+      <img
+        src={`/stills/case-${name}-light.webp`}
+        alt=""
+        width={800}
+        height={600}
+        loading="lazy"
+        className="only-light w-full"
+      />
+      <img
+        src={`/stills/case-${name}-dark.webp`}
+        alt=""
+        width={800}
+        height={600}
+        loading="lazy"
+        className="only-dark w-full"
+      />
     </>
   );
 }

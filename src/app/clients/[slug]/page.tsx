@@ -54,7 +54,9 @@ export default async function CasePage({ params }: Props) {
         {parts.map((p) => (
           <section key={p.title} className="grid gap-x-8 gap-y-4 border-t border-line py-12 lg:grid-cols-12">
             <h2 className="type-section lg:col-span-4">{p.title}</h2>
-            <div className={`space-y-5 lg:col-span-7 ${p.title === "Outcome" ? "type-section" : "type-lead text-muted"}`}>
+            <div
+              className={`space-y-5 lg:col-span-7 ${p.title === "Outcome" ? "type-section" : "type-lead text-muted"}`}
+            >
               {p.body!.map((t) => (
                 <p key={t}>{t}</p>
               ))}

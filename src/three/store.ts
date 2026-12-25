@@ -5,7 +5,7 @@
 export type CaseScene = "checkout" | "calendar" | "grid" | "ledger" | "routes" | "path";
 
 export type SceneSpec =
-  | { kind: "mark" }
+  | { kind: "mark"; calm?: boolean }
   | { kind: "exploded" }
   | { kind: "plate"; index: number }
   | { kind: "case"; name: CaseScene }

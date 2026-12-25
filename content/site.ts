@@ -12,8 +12,7 @@ export const site = {
     "Senior engineering partners across product, platform, design, and data, aligned to outcomes, not billable noise.",
   mission:
     "We partner with product and engineering leaders to turn complex ideas into reliable, maintainable software.",
-  vision:
-    "A world where every company can ship digital products with the craft and pace of a great engineering team.",
+  vision: "A world where every company can ship digital products with the craft and pace of a great engineering team.",
   closing: {
     title: "Ready to build with Axiim?",
     body: "Tell us where you are in the journey and we’ll help you chart the next release.",

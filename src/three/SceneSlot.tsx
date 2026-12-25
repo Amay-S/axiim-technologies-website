@@ -91,7 +91,14 @@ function TurnButton({ label, onClick, flip }: { label: string; onClick: () => vo
       aria-label={label}
       className="grid size-11 place-items-center rounded-sm hover:text-text"
     >
-      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true" className={flip ? "-scale-x-100" : ""}>
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 20 20"
+        fill="none"
+        aria-hidden="true"
+        className={flip ? "-scale-x-100" : ""}
+      >
         <path d="M3 12c0-3 3-5 7-5s7 2 7 5M17 12l-4-1M17 12l1-4" stroke="currentColor" strokeWidth="1.75" />
       </svg>
     </button>
