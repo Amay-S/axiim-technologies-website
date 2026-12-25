@@ -1,0 +1,9 @@
+:HL["/_next/static/chunks/0ctqnywrpvz2a.css","style"]
+:HL["/_next/static/media/b4bcbef9f06f9735-s.p.37az_hml-lcqo.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/fe76bb8bb0cc06e0-s.p.0gwx39mx-bkmv.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/brand/logo-horizontal.svg","image"]
+:HL["/brand/logo-horizontal-on-dark.svg","image"]
+3:[["children",{"s":"__PAGE__","h":160}]]
+2:[["children",{"s":{"n":"slug","t":"d","k":"product-engineering","s":[]},"h":131168,"c":"$Q3"}]]
+1:[["children",{"s":"services","h":262208,"c":"$Q2"}]]
+0:{"b":"pXJv-4p1YiL6eecqC0499","t":{"t":{"s":"","h":262160,"c":"$Q1"}}}
